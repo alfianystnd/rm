@@ -1,0 +1,512 @@
+﻿@model RM.Models.HazardSummaryViewModel
+@inject IConfiguration Config
+@using System.Text.Json
+@using System.Linq
+@{
+    Layout = null;
+    var generatedAt = DateTime.Now.ToString("dd MMM yyyy HH:mm");
+
+    int RiskValue(string label)
+    {
+        var point = Model.RisikoOpenChart.FirstOrDefault(x => string.Equals(x.Label, label, StringComparison.OrdinalIgnoreCase));
+        return point?.Value ?? 0;
+    }
+
+    int StatusValue(string label)
+    {
+        var point = Model.StatusTemuanChart.FirstOrDefault(x => string.Equals(x.Label, label, StringComparison.OrdinalIgnoreCase));
+        return point?.Value ?? 0;
+    }
+
+    var riskInsiden = 0;
+    var riskKritis = RiskValue("Kritis");
+    var riskEkstrim = RiskValue("Ekstrim");
+    var riskTinggi = RiskValue("Tinggi");
+    var riskSedang = RiskValue("Sedang");
+    var riskRendah = RiskValue("Rendah");
+    var riskNa = RiskValue("Tidak Terklasifikasi");
+    var riskTotal = Math.Max(1, riskInsiden + riskKritis + riskEkstrim + riskTinggi + riskSedang + riskRendah + riskNa);
+    var maxRisk = Math.Max(1, new[] { riskInsiden, riskKritis, riskEkstrim, riskTinggi, riskSedang, riskRendah, riskNa }.Max());
+
+    int BarPct(int value)
+    {
+        if (value <= 0) return 0;
+        return Math.Clamp((int)Math.Round((value * 100.0) / maxRisk), 8, 100);
+    }
+    int PctWidth(double value) => Math.Clamp((int)Math.Round(value), 0, 100);
+    var goodGradient = "linear-gradient(90deg,#ef4444 0%,#f59e0b 45%,#22c55e 100%)";
+    var riskGradient = "linear-gradient(90deg,#22c55e 0%,#f59e0b 45%,#ef4444 100%)";
+
+    var statusOpen = StatusValue("Open");
+    var statusClose = StatusValue("Close");
+    var closeRate = Math.Round(statusClose * 100.0 / Math.Max(1, statusOpen + statusClose), 1);
+    var pressureOverdue14 = Math.Round(Model.OverdueOpen14Days * 100.0 / Math.Max(1, statusOpen), 1);
+    var pressureHighRisk = Math.Round(Model.HighRiskOpenCount * 100.0 / Math.Max(1, statusOpen), 1);
+
+    var topCompanyOpen = Model.CompanySummary.OrderByDescending(x => x.Open).FirstOrDefault();
+    var topCompanyOverdue = Model.CompanySummary.OrderByDescending(x => x.Overdue14).FirstOrDefault();
+    var topAreaDanger = Model.AreaDangerTop.OrderByDescending(x => x.RiskScore).FirstOrDefault();
+    var topDeptReporter = Model.DepartemenPelaporTop.OrderByDescending(x => x.Total).FirstOrDefault();
+    var topOpenLocation = Model.LokasiStatusChart.OrderByDescending(x => x.Open).FirstOrDefault();
+    var trendTotal = Model.TrendKta.Zip(Model.TrendTta, (k, t) => k + t).ToList();
+    var trendFirst = trendTotal.Count > 0 ? trendTotal.First() : 0;
+    var trendLast = trendTotal.Count > 0 ? trendTotal.Last() : 0;
+    var trendDelta = trendLast - trendFirst;
+    var trendDeltaPct = trendFirst > 0 ? (trendDelta * 100.0 / trendFirst) : 0.0;
+    var avgDailyHazard = trendTotal.Count > 0 ? trendTotal.Average() : 0.0;
+    var highRiskPressure = statusOpen > 0 ? (Model.HighRiskOpenCount * 100.0 / statusOpen) : 0.0;
+    var overduePressure = statusOpen > 0 ? (Model.OverdueOpen14Days * 100.0 / statusOpen) : 0.0;
+    var closureQuality = (statusOpen + statusClose) > 0 ? (statusClose * 100.0 / (statusOpen + statusClose)) : 0.0;
+    var riskMix = new[]
+    {
+        new { Label = "Kritis", Value = riskKritis },
+        new { Label = "Ekstrim", Value = riskEkstrim },
+        new { Label = "Tinggi", Value = riskTinggi },
+        new { Label = "Sedang", Value = riskSedang },
+        new { Label = "Rendah", Value = riskRendah }
+    };
+    var dominantRisk = riskMix.OrderByDescending(x => x.Value).FirstOrDefault();
+    string RriStatus(double rri) => rri >= 75 ? "Sangat Baik" : rri >= 60 ? "Baik" : rri >= 45 ? "Perlu Percepatan" : "Kritis";
+    string RhrStatus(double rhr) => rhr < 20 ? "Sehat" : rhr < 40 ? "Waspada" : "Tinggi";
+    var rriStatus = RriStatus(Model.RiskReductionIndex);
+    var rhrStatus = RhrStatus(Model.RepeatHazardRate);
+    var aiHealthScore = Math.Clamp(
+        (closureQuality * 0.35) +
+        ((100 - overduePressure) * 0.20) +
+        ((100 - highRiskPressure) * 0.20) +
+        (Model.RiskReductionIndex * 0.15) +
+        ((100 - Model.RepeatHazardRate) * 0.10),
+        0, 100);
+    var aiConfidence = Model.TotalHazardReport >= 1000 ? "Tinggi" : Model.TotalHazardReport >= 300 ? "Sedang" : "Awal";
+    var aiDominantPressure = overduePressure >= highRiskPressure && overduePressure >= Model.RepeatHazardRate ? "Overdue >14 Hari"
+        : highRiskPressure >= Model.RepeatHazardRate ? "High-Risk Open"
+        : "Repeat Hazard";
+    var aiMembaik = aiHealthScore >= 78 && closureQuality >= 80 && overduePressure <= 28 && highRiskPressure <= 30 && trendDelta <= 0;
+    var aiStabil = aiHealthScore >= 62 && closureQuality >= 72 && overduePressure <= 40 && highRiskPressure <= 38;
+    var aiMemburuk = aiHealthScore < 48 || closureQuality < 60 || overduePressure > 55 || highRiskPressure > 45 || trendDelta > 0;
+    var aiStatus = aiMembaik
+        ? "MEMBAIK"
+        : aiMemburuk
+            ? "MEMBURUK"
+            : aiStabil
+                ? "STABIL TERKENDALI"
+                : "WASPADA";
+    var analisaKesimpulan = aiMembaik
+        ? "Performa safety membaik; kualitas close tinggi, tekanan overdue menurun, dan kontrol risiko berat mulai efektif."
+        : aiMemburuk
+            ? "Performa safety memburuk; backlog overdue dan tekanan high-risk masih menahan stabilitas operasi."
+            : aiStabil
+                ? "Performa safety relatif stabil; kualitas close cukup baik namun tekanan risiko belum sepenuhnya turun."
+                : "Performa safety berada pada status waspada; perlu percepatan eksekusi pengendalian di area prioritas.";
+    var analisaPrioritas = aiMembaik
+        ? "Pertahankan inspeksi disiplin per shift dan pastikan hotspot berulang tidak kembali menjadi open."
+        : aiMemburuk
+            ? "Eskalasi lintas fungsi untuk risiko Kritis/Ekstrim/Tinggi, percepat close overdue tertua, dan audit kontrol lapangan."
+            : aiStabil
+                ? "Turunkan overdue >14 hari secara konsisten untuk mendorong status berpindah dari stabil ke membaik."
+                : "Fokus pada penyelesaian high-risk open dan pengendalian akar masalah hazard berulang.";
+    var summaryCompanyCards = Model.CompanySummary.ToList();
+    var targetEmptyCompany = "PT UNGGUL ABADI INFRASTRUKTUR";
+    if (!summaryCompanyCards.Any(x => string.Equals(x.Company, targetEmptyCompany, StringComparison.OrdinalIgnoreCase)))
+    {
+        summaryCompanyCards.Add(new RM.Models.CompanySummaryPoint
+        {
+            Company = targetEmptyCompany,
+            Total = 0,
+            Open = 0,
+            Close = 0,
+            CloseRate = 0,
+            HighRiskOpen = 0,
+            Overdue7 = 0,
+            Overdue14 = 0,
+            KritisOpen = 0,
+            EkstrimOpen = 0,
+            TinggiOpen = 0,
+            SedangOpen = 0,
+            RendahOpen = 0,
+            DistinctDepartemenPelapor = 0,
+            TopDepartemenPelapor = "-",
+            TopAreaOpen = "-",
+            TopLokasiOpen = "-",
+            ColorHex = "#ec4899"
+        });
+    }
+
+    var baseUrl = (Config["OutlookEmail:Html:PublicBaseUrl"] ?? "https://idc.indexim.id").TrimEnd('/');
+    var summaryUrl = $"{baseUrl}/HazardReport/SummaryHazard";
+    var dashboardUrl = $"{baseUrl}/HazardReport/Dashboard";
+    var appUrl = baseUrl;
+
+    string QuickChartUrl(object cfg, int width = 900, int height = 320)
+        => $"https://quickchart.io/chart?width={width}&height={height}&devicePixelRatio=2&backgroundColor=white&c={Uri.EscapeDataString(JsonSerializer.Serialize(cfg))}";
+
+    string TrendUrl()
+    {
+        var cfg = new
+        {
+            type = "bar",
+            data = new
+            {
+                labels = Model.TrendLabels,
+                datasets = new object[]
+                {
+                    new { label = "KTA", data = Model.TrendKta, backgroundColor = "#3b82f6" },
+                    new { label = "TTA", data = Model.TrendTta, backgroundColor = "#f59e0b" },
+                    new { type = "line", label = "Total Hazard", data = trendTotal, borderColor = "#0f766e", fill = false, tension = 0.35 }
+                }
+            },
+            options = new
+            {
+                plugins = new { legend = new { position = "top" } },
+                scales = new { y = new { beginAtZero = true } }
+            }
+        };
+        return QuickChartUrl(cfg, 1240, 330);
+    }
+
+    string OpenCloseHorizontalUrl(IEnumerable<RM.Models.OpenCloseByLabelPoint> rows, string title)
+    {
+        var arr = rows.ToList();
+        var labels = arr.Select(x => x.Label).ToList();
+        var open = arr.Select(x => x.Open).ToList();
+        var close = arr.Select(x => x.Close).ToList();
+        var cfg = new
+        {
+            type = "bar",
+            data = new
+            {
+                labels,
+                datasets = new object[]
+                {
+                    new { label = "Open", data = open, backgroundColor = "#ef4444" },
+                    new { label = "Close", data = close, backgroundColor = "#0ea5e9" }
+                }
+            },
+            options = new
+            {
+                indexAxis = "y",
+                plugins = new { title = new { display = true, text = title }, legend = new { position = "top" } },
+                scales = new { x = new { beginAtZero = true } }
+            }
+        };
+        return QuickChartUrl(cfg, 620, 320);
+    }
+
+    var trendUrl = TrendUrl();
+    var deptCompanyUrl = OpenCloseHorizontalUrl(Model.DeptCompanyPerformanceChart.Take(10), "Kinerja Departemen Sesuai Company");
+    var lokasiStatusUrl = OpenCloseHorizontalUrl(Model.LokasiStatusChart.Take(10), "Lokasi Hazard Terbanyak (Open vs Close)");
+    var hazardTypeUrl = OpenCloseHorizontalUrl(Model.HazardTypeStatusChart.Take(10), "Hazard Type (Open vs Close)");
+    var hazardSubtypeUrl = OpenCloseHorizontalUrl(Model.HazardSubtypeStatusChart.Take(10), "Hazard Subtype (Open vs Close)");
+}
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Summary Hazard</title>
+</head>
+<body style="margin:0;padding:0;background:#eef2f7;font-family:Segoe UI,Arial,sans-serif;color:#0f172a;">
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="background:#eef2f7;padding:14px 0;">
+    <tr>
+        <td align="center">
+            <table role="presentation" width="1280" cellpadding="0" cellspacing="0" border="0" style="width:1280px;max-width:1280px;background:#ffffff;border:1px solid #cfd8e5;">
+                <tr>
+                    <td style="padding:14px 16px;background:linear-gradient(120deg,#f8fbff 0%,#e8f1ff 45%,#dff7f2 100%);color:#0f172a;border-bottom:1px solid #dbe2ef;">
+                        <div style="font-size:44px;font-weight:900;line-height:1.05;color:#000000;">Summary Hazard</div>
+                        <div style="font-size:16px;line-height:1.4;margin-top:4px;color:#0f172a;">Ringkasan eksekutif untuk menilai kualitas penutupan temuan, tekanan risiko terbuka, dan prioritas pengendalian operasional.</div>
+                        <div style="font-size:14px;font-weight:700;margin-top:6px;color:#0f172a;">Periode analisis: @Model.StartDate.ToString("dd MMM yyyy") - @Model.EndDate.ToString("dd MMM yyyy")</div>
+                        <div style="font-size:12px;opacity:.95;margin-top:2px;color:#334155;">Generated @generatedAt</div>
+                    </td>
+                </tr>
+                <tr>
+                    <td style="background:#0f172a;padding:8px 16px;">
+                        <a href="@summaryUrl" style="display:inline-block;background:#16a34a;color:#ffffff;text-decoration:none;font-size:12px;font-weight:700;padding:8px 12px;margin-right:8px;">Buka Report</a>
+                        <a href="@summaryUrl" style="display:inline-block;background:#2563eb;color:#ffffff;text-decoration:none;font-size:12px;font-weight:700;padding:8px 12px;margin-right:8px;">Buka Summary Hazard</a>
+                        <a href="@dashboardUrl" style="display:inline-block;background:#0ea5e9;color:#ffffff;text-decoration:none;font-size:12px;font-weight:700;padding:8px 12px;margin-right:8px;">Buka Hazard Dashboard</a>
+                        <a href="@appUrl" style="display:inline-block;background:#334155;color:#ffffff;text-decoration:none;font-size:12px;font-weight:700;padding:8px 12px;">Buka Aplikasi IDC</a>
+                    </td>
+                </tr>
+
+                <tr>
+                    <td style="padding:8px;">
+                        <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0">
+                            <tr>
+                                <td style="width:16.66%;padding:4px;"><table width="100%" cellpadding="0" cellspacing="0" border="0" style="border:1px solid #dbe2ef;background:#f8fbff;"><tr><td style="padding:8px;"><div style="font-size:10px;font-weight:700;color:#475569;">TOTAL HAZARD REPORT</div><div style="font-size:40px;font-weight:900;line-height:1.05;">@Model.TotalHazardReport.ToString("N0")</div><div style="font-size:11px;color:#475569;">bulan berjalan</div></td></tr></table></td>
+                                <td style="width:16.66%;padding:4px;"><table width="100%" cellpadding="0" cellspacing="0" border="0" style="border:1px solid #dbe2ef;background:#f8fbff;"><tr><td style="padding:8px;"><div style="font-size:10px;font-weight:700;color:#475569;">TOTAL KTA</div><div style="font-size:40px;font-weight:900;line-height:1.05;">@Model.TotalKta.ToString("N0")</div><div style="font-size:11px;color:#475569;">Kondisi Tidak Aman</div></td></tr></table></td>
+                                <td style="width:16.66%;padding:4px;"><table width="100%" cellpadding="0" cellspacing="0" border="0" style="border:1px solid #dbe2ef;background:#f8fbff;"><tr><td style="padding:8px;"><div style="font-size:10px;font-weight:700;color:#475569;">TOTAL TTA</div><div style="font-size:40px;font-weight:900;line-height:1.05;">@Model.TotalTta.ToString("N0")</div><div style="font-size:11px;color:#475569;">Tindakan Tidak Aman</div></td></tr></table></td>
+                                <td style="width:16.66%;padding:4px;"><table width="100%" cellpadding="0" cellspacing="0" border="0" style="border:1px solid #fcd34d;background:#fffbeb;"><tr><td style="padding:8px;"><div style="font-size:10px;font-weight:700;color:#92400e;">OPEN OVERDUE > 7</div><div style="font-size:40px;font-weight:900;line-height:1.05;color:#92400e;">@Model.OverdueOpen7Days.ToString("N0")</div><div style="font-size:11px;color:#92400e;">melewati SLA awal</div></td></tr></table></td>
+                                <td style="width:16.66%;padding:4px;"><table width="100%" cellpadding="0" cellspacing="0" border="0" style="border:1px solid #fecaca;background:#fff1f2;"><tr><td style="padding:8px;"><div style="font-size:10px;font-weight:700;color:#991b1b;">OPEN OVERDUE > 14</div><div style="font-size:40px;font-weight:900;line-height:1.05;color:#991b1b;">@Model.OverdueOpen14Days.ToString("N0")</div><div style="font-size:11px;color:#991b1b;">prioritas cepat</div></td></tr></table></td>
+                                <td style="width:16.66%;padding:4px;"><table width="100%" cellpadding="0" cellspacing="0" border="0" style="border:1px solid #fecaca;background:#fff1f2;"><tr><td style="padding:8px;"><div style="font-size:10px;font-weight:700;color:#991b1b;">OPEN RISIKO TINGGI</div><div style="font-size:40px;font-weight:900;line-height:1.05;color:#991b1b;">@Model.HighRiskOpenCount.ToString("N0")</div><div style="font-size:11px;color:#991b1b;">kritis / ekstrim / tinggi</div></td></tr></table></td>
+                            </tr>
+                        </table>
+                    </td>
+                </tr>
+
+                <tr>
+                    <td style="padding:8px;">
+                        <table width="100%" cellpadding="0" cellspacing="0" border="0" style="border:1px solid #dbe2ef;">
+                            <tr><td style="padding:8px 10px;border-bottom:1px solid #e2e8f0;"><div style="font-size:30px;font-weight:900;line-height:1.05;">Kesimpulan KPI Per Perusahaan</div></td></tr>
+                            <tr>
+                                <td style="padding:8px 10px;background:#dbeafe;border-top:1px solid #bfdbfe;font-size:13px;line-height:1.6;">
+                                    <strong>Analisa AI Profesional (Online):</strong><br />
+                                    @if (!string.IsNullOrWhiteSpace(Model.AiAnalysisResult))
+                                    {
+                                        @Html.Raw(Model.AiAnalysisResult.Replace("\n", "<br />"))
+                                    }
+                                </td>
+                            </tr>
+                            <tr>
+                                <td style="padding:8px 10px 0 10px;">
+                                    <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0">
+                                        <tr>
+                                            <td style="width:33.33%;padding-right:4px;"><table width="100%" cellpadding="0" cellspacing="0" border="0" style="border:1px solid #fde68a;background:#fff7ed;"><tr><td style="padding:7px;"><div style="font-size:11px;font-weight:800;color:#7c2d12;">Open Tertinggi</div><div style="font-size:12px;"><strong>@(topCompanyOpen?.Company ?? "-")</strong> dengan @((topCompanyOpen?.Open ?? 0).ToString("N0")) temuan open.</div></td></tr></table></td>
+                                            <td style="width:33.33%;padding:0 4px;"><table width="100%" cellpadding="0" cellspacing="0" border="0" style="border:1px solid #fde68a;background:#fff7ed;"><tr><td style="padding:7px;"><div style="font-size:11px;font-weight:800;color:#7c2d12;">Overdue >14 Tertinggi</div><div style="font-size:12px;"><strong>@(topCompanyOverdue?.Company ?? "-")</strong> dengan @((topCompanyOverdue?.Overdue14 ?? 0).ToString("N0")) kasus overdue.</div></td></tr></table></td>
+                                            <td style="width:33.33%;padding-left:4px;"><table width="100%" cellpadding="0" cellspacing="0" border="0" style="border:1px solid #fde68a;background:#fff7ed;"><tr><td style="padding:7px;"><div style="font-size:11px;font-weight:800;color:#7c2d12;">Area Risiko Tertinggi</div><div style="font-size:12px;"><strong>@(topAreaDanger?.Area ?? "-")</strong> skor risiko @((topAreaDanger?.RiskScore ?? 0).ToString("N0")) | Dept pelapor teratas: <strong>@(topDeptReporter?.Departemen ?? "-")</strong>.</div></td></tr></table></td>
+                                        </tr>
+                                    </table>
+                                </td>
+                            </tr>
+                            <tr>
+                                <td style="padding:8px 10px 10px 10px;">
+                                    <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0">
+                                        <tr>
+                                            @foreach (var c in summaryCompanyCards.Take(3))
+                                            {
+                                                var highRiskRatio = c.Open > 0 ? (c.HighRiskOpen * 100.0 / c.Open) : 0.0;
+                                                <td style="width:33.33%;padding:0 4px 0 0;" valign="top">
+                                                    <table width="100%" cellpadding="0" cellspacing="0" border="0" style="border:1px solid #dbe2ef;background:#f8fbff;">
+                                                        <tr>
+                                                            <td style="padding:8px 10px;background:@c.ColorHex;color:#ffffff;font-size:14px;font-weight:900;">
+                                                                @c.Company
+                                                                <span style="float:right;">Close @c.CloseRate.ToString("0.0")%</span>
+                                                            </td>
+                                                        </tr>
+                                                        <tr>
+                                                            <td style="padding:8px;font-size:12px;line-height:1.45;">
+                                                                <strong>Total Hazard:</strong> @c.Total.ToString("N0")<br />
+                                                                <strong>Open / Close:</strong> @c.Open.ToString("N0") / @c.Close.ToString("N0")<br />
+                                                                <strong>High Risk Open:</strong> @c.HighRiskOpen.ToString("N0")<br />
+                                                                <strong>Rasio High Risk:</strong> @highRiskRatio.ToString("0.0")%<br />
+                                                                <strong>Overdue 7 / 14:</strong> @c.Overdue7.ToString("N0") / @c.Overdue14.ToString("N0")<br />
+                                                                <strong>Komposisi Risiko Prioritas (Open):</strong>
+                                                                <span style="color:#b91c1c;">&#9679;</span> K:@c.KritisOpen
+                                                                <span style="color:#ea580c;">&#9679;</span> E:@c.EkstrimOpen
+                                                                <span style="color:#f59e0b;">&#9679;</span> T:@c.TinggiOpen<br />
+                                                                <strong>Departemen dominan:</strong> @c.TopDepartemenPelapor (@c.DistinctDepartemenPelapor dept)<br />
+                                                                <strong>Area / Lokasi dominan:</strong> @c.TopAreaOpen / @c.TopLokasiOpen
+                                                            </td>
+                                                        </tr>
+                                                    </table>
+                                                </td>
+                                            }
+                                        </tr>
+                                    </table>
+                                    <div style="margin-top:8px;font-size:11px;color:#334155;font-weight:700;">
+                                        <span style="color:#b91c1c;">&#9679;</span> K = Kritis
+                                        <span style="color:#ea580c;margin-left:8px;">&#9679;</span> E = Ekstrim
+                                        <span style="color:#f59e0b;margin-left:8px;">&#9679;</span> T = Tinggi
+                                    </div>
+                                </td>
+                            </tr>
+                        </table>
+                    </td>
+                </tr>
+
+                <tr>
+                    <td style="padding:8px;">
+                        <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0">
+                            <tr>
+                                <td valign="top" style="width:50%;padding-right:6px;">
+                                    <table width="100%" cellpadding="0" cellspacing="0" border="0" style="border:1px solid #dbe2ef;">
+                                        <tr><td style="padding:8px 10px;border-bottom:1px solid #e2e8f0;"><div style="font-size:28px;font-weight:900;line-height:1.05;">Piramida Keselamatan Berdasarkan Tingkat Risiko</div></td></tr>
+                                        <tr>
+                                            <td style="padding:8px 10px;">
+                                                <table width="100%" cellpadding="0" cellspacing="0" border="0" style="font-size:12px;font-weight:800;">
+                                                    <tr><td style="padding:3px 0;"><table width="36%" align="center" cellpadding="0" cellspacing="0" border="0" style="border:1px solid #94a3b8;"><tr><td width="35%" style="background:#0f172a;color:#fff;padding:6px 8px;">INSIDEN</td><td style="background:#f8fafc;text-align:right;padding:6px 8px;">@riskInsiden</td></tr></table></td></tr>
+                                                    <tr><td style="padding:3px 0;"><table width="48%" align="center" cellpadding="0" cellspacing="0" border="0" style="border:1px solid #94a3b8;"><tr><td width="@BarPct(riskKritis)%" style="background:#b91c1c;color:#fff;padding:6px 8px;">KRITIS</td><td style="background:#f8fafc;text-align:right;padding:6px 8px;">@riskKritis</td></tr></table></td></tr>
+                                                    <tr><td style="padding:3px 0;"><table width="60%" align="center" cellpadding="0" cellspacing="0" border="0" style="border:1px solid #94a3b8;"><tr><td width="@BarPct(riskEkstrim)%" style="background:#dc2626;color:#fff;padding:6px 8px;">EKSTRIM</td><td style="background:#f8fafc;text-align:right;padding:6px 8px;">@riskEkstrim</td></tr></table></td></tr>
+                                                    <tr><td style="padding:3px 0;"><table width="72%" align="center" cellpadding="0" cellspacing="0" border="0" style="border:1px solid #94a3b8;"><tr><td width="@BarPct(riskTinggi)%" style="background:#f97316;color:#111827;padding:6px 8px;">TINGGI</td><td style="background:#f8fafc;text-align:right;padding:6px 8px;">@riskTinggi</td></tr></table></td></tr>
+                                                    <tr><td style="padding:3px 0;"><table width="84%" align="center" cellpadding="0" cellspacing="0" border="0" style="border:1px solid #94a3b8;"><tr><td width="@BarPct(riskSedang)%" style="background:#eab308;color:#111827;padding:6px 8px;">SEDANG</td><td style="background:#f8fafc;text-align:right;padding:6px 8px;">@riskSedang</td></tr></table></td></tr>
+                                                    <tr><td style="padding:3px 0;"><table width="96%" align="center" cellpadding="0" cellspacing="0" border="0" style="border:1px solid #94a3b8;"><tr><td width="@BarPct(riskRendah)%" style="background:#22c55e;color:#111827;padding:6px 8px;">RENDAH</td><td style="background:#f8fafc;text-align:right;padding:6px 8px;">@riskRendah</td></tr></table></td></tr>
+                                                </table>
+                                                <table width="100%" cellpadding="0" cellspacing="0" border="0" style="margin-top:6px;border:1px solid #dbe2ef;background:#f8fbff;"><tr><td style="padding:7px;font-size:12px;"><strong>Total Open (semua level): @riskTotal.ToString("N0")</strong></td></tr></table>
+                                                <table width="100%" cellpadding="0" cellspacing="0" border="0" style="margin-top:6px;border:1px solid #bfdbfe;background:#eff6ff;">
+                                                    <tr><td style="padding:8px 9px;font-size:12px;line-height:1.55;color:#0f172a;">
+                                                        <strong>Analisa Keselamatan AI Dinamis (RRI, RHR, Piramida):</strong><br />
+                                                        <strong>Status:</strong> <strong>@aiStatus</strong> | <strong>AI Health Score @aiHealthScore.ToString("0.0")/100</strong> | Confidence: <strong>@aiConfidence</strong> | Pressure Dominan: <strong>@aiDominantPressure</strong>. @analisaKesimpulan<br />
+                                                        <strong>RRI:</strong> <strong>@Model.RiskReductionIndex.ToString("0.0")% (@rriStatus)</strong> (skor close @Model.WeightedRiskClosed.ToString("N0") dari total @Model.WeightedRiskTotal.ToString("N0")).<br />
+                                                        <strong>RHR:</strong> <strong>@Model.RepeatHazardRate.ToString("0.0")% (@rhrStatus)</strong> (@Model.RepeatHazardSignatureCount.ToString("N0") signature berulang dari @Model.UniqueHazardSignatureCount.ToString("N0") signature unik).<br />
+                                                        <strong>Piramida Open:</strong> dominasi level <strong>@(dominantRisk?.Label ?? "-") (@((dominantRisk?.Value ?? 0).ToString("N0")) kasus)</strong>.
+                                                        @if (riskRendah < riskSedang)
+                                                        {
+                                                            @:Komposisi ini menunjukkan pelaporan bahaya ringan/near-miss kemungkinan belum konsisten.
+                                                        }
+                                                        else
+                                                        {
+                                                            @:Komposisi ini menunjukkan pelaporan bahaya ringan mulai terbentuk lebih sehat.
+                                                        }
+                                                        <br />
+                                                        <strong>Prioritas tindakan:</strong> @analisaPrioritas<br />
+                                                        <strong>Kemungkinan 1 - Data Membaik:</strong> close rate naik, overdue turun, high-risk turun, tren harian stabil/turun.<br />
+                                                        <strong>Kemungkinan 2 - Membaik Semu:</strong> close rate naik, namun RHR tetap tinggi sehingga hazard berulang belum selesai permanen.<br />
+                                                        <strong>Kemungkinan 3 - Stagnan:</strong> close berjalan tetapi backlog overdue dan high-risk tidak bergerak signifikan.<br />
+                                                        <strong>Kemungkinan 4 - Memburuk:</strong> open dan overdue naik bersamaan terutama pada risiko Kritis/Ekstrim/Tinggi.</td></tr>
+                                                </table>
+                                            </td>
+                                        </tr>
+                                    </table>
+                                </td>
+                                <td valign="top" style="width:50%;padding-left:6px;">
+                                    <table width="100%" cellpadding="0" cellspacing="0" border="0" style="border:1px solid #dbe2ef;">
+                                        <tr><td style="padding:8px 10px;border-bottom:1px solid #e2e8f0;"><div style="font-size:28px;font-weight:900;line-height:1.05;">Compliance Risk</div></td></tr>
+                                        <tr>
+                                            <td style="padding:8px;">
+                                                <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0">
+                                                    <tr>
+                                                        <td style="width:33.33%;padding:4px;" valign="top">
+                                                            <table width="100%" cellpadding="0" cellspacing="0" border="0" style="border:1px solid #dbe2ef;background:#f8fbff;">
+                                                                <tr><td style="padding:8px;">
+                                                                    <div style="font-size:10px;font-weight:800;">COMPLIANCE CLOSE</div>
+                                                                    <div style="font-size:30px;font-weight:900;">@closeRate.ToString("0.0")%</div>
+                                                                    <div style="font-size:11px;color:#475569;">Close @statusClose.ToString("N0") dari @((statusOpen+statusClose).ToString("N0"))</div>
+                                                                    <table width="100%" cellpadding="0" cellspacing="0" border="0" style="margin-top:6px;background:#e2e8f0;border-radius:999px;"><tr><td style="height:10px;width:@PctWidth(closeRate)% ;background:@goodGradient;border-radius:999px;"></td><td></td></tr></table>
+                                                                </td></tr>
+                                                            </table>
+                                                        </td>
+                                                        <td style="width:33.33%;padding:4px;" valign="top">
+                                                            <table width="100%" cellpadding="0" cellspacing="0" border="0" style="border:1px solid #dbe2ef;background:#f8fbff;">
+                                                                <tr><td style="padding:8px;">
+                                                                    <div style="font-size:10px;font-weight:800;">OVERDUE</div>
+                                                                    <div style="font-size:30px;font-weight:900;">@pressureOverdue14.ToString("0.0")%</div>
+                                                                    <div style="font-size:11px;color:#475569;">@Model.OverdueOpen14Days.ToString("N0") dari Open @statusOpen.ToString("N0")</div>
+                                                                    <table width="100%" cellpadding="0" cellspacing="0" border="0" style="margin-top:6px;background:#e2e8f0;border-radius:999px;"><tr><td style="height:10px;width:@PctWidth(pressureOverdue14)% ;background:@riskGradient;border-radius:999px;"></td><td></td></tr></table>
+                                                                </td></tr>
+                                                            </table>
+                                                        </td>
+                                                        <td style="width:33.33%;padding:4px;" valign="top">
+                                                            <table width="100%" cellpadding="0" cellspacing="0" border="0" style="border:1px solid #dbe2ef;background:#f8fbff;">
+                                                                <tr><td style="padding:8px;">
+                                                                    <div style="font-size:10px;font-weight:800;">COMPLIANCE RISK</div>
+                                                                    <div style="font-size:30px;font-weight:900;">@pressureHighRisk.ToString("0.0")%</div>
+                                                                    <div style="font-size:11px;color:#475569;">High-risk @Model.HighRiskOpenCount.ToString("N0") dari Open @statusOpen.ToString("N0")</div>
+                                                                    <table width="100%" cellpadding="0" cellspacing="0" border="0" style="margin-top:6px;background:#e2e8f0;border-radius:999px;"><tr><td style="height:10px;width:@PctWidth(pressureHighRisk)% ;background:@riskGradient;border-radius:999px;"></td><td></td></tr></table>
+                                                                </td></tr>
+                                                            </table>
+                                                        </td>
+                                                    </tr>
+                                                    <tr>
+                                                        <td style="width:33.33%;padding:4px;" valign="top">
+                                                            <table width="100%" cellpadding="0" cellspacing="0" border="0" style="border:1px solid #dbe2ef;background:#f8fbff;">
+                                                                <tr><td style="padding:8px;">
+                                                                    <div style="font-size:10px;font-weight:800;">RRI</div>
+                                                                    <div style="font-size:30px;font-weight:900;">@Model.RiskReductionIndex.ToString("0.0")%</div>
+                                                                    <div style="font-size:11px;color:#475569;">Skor close @Model.WeightedRiskClosed.ToString("N0") dari @Model.WeightedRiskTotal.ToString("N0")</div>
+                                                                    <table width="100%" cellpadding="0" cellspacing="0" border="0" style="margin-top:6px;background:#e2e8f0;border-radius:999px;"><tr><td style="height:10px;width:@PctWidth(Model.RiskReductionIndex)% ;background:@goodGradient;border-radius:999px;"></td><td></td></tr></table>
+                                                                </td></tr>
+                                                            </table>
+                                                        </td>
+                                                        <td style="width:33.33%;padding:4px;" valign="top">
+                                                            <table width="100%" cellpadding="0" cellspacing="0" border="0" style="border:1px solid #dbe2ef;background:#f8fbff;">
+                                                                <tr><td style="padding:8px;">
+                                                                    <div style="font-size:10px;font-weight:800;">RHR</div>
+                                                                    <div style="font-size:30px;font-weight:900;">@Model.RepeatHazardRate.ToString("0.0")%</div>
+                                                                    <div style="font-size:11px;color:#475569;">Repeat @Model.RepeatHazardSignatureCount.ToString("N0") dari @Model.UniqueHazardSignatureCount.ToString("N0") signature</div>
+                                                                    <table width="100%" cellpadding="0" cellspacing="0" border="0" style="margin-top:6px;background:#e2e8f0;border-radius:999px;"><tr><td style="height:10px;width:@PctWidth(Model.RepeatHazardRate)% ;background:@riskGradient;border-radius:999px;"></td><td></td></tr></table>
+                                                                </td></tr>
+                                                            </table>
+                                                        </td>
+                                                        <td style="width:33.33%;padding:4px;" valign="top">
+                                                            <table width="100%" cellpadding="0" cellspacing="0" border="0" style="border:1px solid #dbe2ef;background:#f8fbff;">
+                                                                <tr><td style="padding:8px;">
+                                                                    <div style="font-size:10px;font-weight:800;">HIGH-RISK RESOLUTION</div>
+                                                                    <div style="font-size:30px;font-weight:900;">@Model.HighRiskResolutionRate.ToString("0.0")%</div>
+                                                                    <div style="font-size:11px;color:#475569;">Close high-risk @Model.HighRiskClosed.ToString("N0") dari @Model.HighRiskTotal.ToString("N0")</div>
+                                                                    <table width="100%" cellpadding="0" cellspacing="0" border="0" style="margin-top:6px;background:#e2e8f0;border-radius:999px;"><tr><td style="height:10px;width:@PctWidth(Model.HighRiskResolutionRate)% ;background:@goodGradient;border-radius:999px;"></td><td></td></tr></table>
+                                                                </td></tr>
+                                                            </table>
+                                                        </td>
+                                                    </tr>
+                                                </table>
+                                            </td>
+                                        </tr>
+                                    </table>
+                                </td>
+                            </tr>
+                        </table>
+                    </td>
+                </tr>
+
+                <tr><td style="padding:8px;"><table width="100%" cellpadding="0" cellspacing="0" border="0" style="border:1px solid #dbe2ef;"><tr><td style="padding:8px 10px;border-bottom:1px solid #e2e8f0;"><div style="font-size:26px;font-weight:900;">Trend Hazard Report (7 Hari)</div></td></tr><tr><td style="padding:8px;"><img src="@trendUrl" alt="Trend Hazard 7 Hari" style="display:block;width:100%;height:auto;border:1px solid #e2e8f0;" /></td></tr></table></td></tr>
+
+                <tr>
+                    <td style="padding:8px;">
+                        <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0">
+                            <tr>
+                                <td style="width:50%;padding-right:6px;" valign="top"><table width="100%" cellpadding="0" cellspacing="0" border="0" style="border:1px solid #dbe2ef;"><tr><td style="padding:8px 10px;border-bottom:1px solid #e2e8f0;font-size:22px;font-weight:900;">Kinerja Departemen Sesuai Company</td></tr><tr><td style="padding:8px;"><img src="@deptCompanyUrl" style="display:block;width:100%;height:auto;border:1px solid #e2e8f0;" /></td></tr></table></td>
+                                <td style="width:50%;padding-left:6px;" valign="top"><table width="100%" cellpadding="0" cellspacing="0" border="0" style="border:1px solid #dbe2ef;"><tr><td style="padding:8px 10px;border-bottom:1px solid #e2e8f0;font-size:22px;font-weight:900;">Lokasi Hazard Terbanyak (Open vs Close)</td></tr><tr><td style="padding:8px;"><img src="@lokasiStatusUrl" style="display:block;width:100%;height:auto;border:1px solid #e2e8f0;" /></td></tr></table></td>
+                            </tr>
+                        </table>
+                    </td>
+                </tr>
+
+                <tr>
+                    <td style="padding:8px;">
+                        <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0">
+                            <tr>
+                                <td style="width:50%;padding-right:6px;" valign="top"><table width="100%" cellpadding="0" cellspacing="0" border="0" style="border:1px solid #dbe2ef;"><tr><td style="padding:8px 10px;border-bottom:1px solid #e2e8f0;font-size:22px;font-weight:900;">Hazard Type (Open vs Close)</td></tr><tr><td style="padding:8px;"><img src="@hazardTypeUrl" style="display:block;width:100%;height:auto;border:1px solid #e2e8f0;" /></td></tr></table></td>
+                                <td style="width:50%;padding-left:6px;" valign="top"><table width="100%" cellpadding="0" cellspacing="0" border="0" style="border:1px solid #dbe2ef;"><tr><td style="padding:8px 10px;border-bottom:1px solid #e2e8f0;font-size:22px;font-weight:900;">Hazard Subtype (Open vs Close)</td></tr><tr><td style="padding:8px;"><img src="@hazardSubtypeUrl" style="display:block;width:100%;height:auto;border:1px solid #e2e8f0;" /></td></tr></table></td>
+                            </tr>
+                        </table>
+                    </td>
+                </tr>
+
+                <tr>
+                    <td style="padding:8px 8px 14px;">
+                        <table width="100%" cellpadding="0" cellspacing="0" border="0" style="border:1px solid #dbe2ef;">
+                            <tr><td style="padding:8px 10px;border-bottom:1px solid #e2e8f0;font-size:26px;font-weight:900;">Overdue Lama Belum Close (Prioritas Tertinggi)</td></tr>
+                            <tr>
+                                <td style="padding:8px;">
+                                    <table width="100%" cellpadding="4" cellspacing="0" border="0" style="border-collapse:collapse;font-size:12px;">
+                                        <thead>
+                                            <tr style="background:#f1f5f9;">
+                                                <th align="left" style="border:1px solid #e2e8f0;">Kode</th>
+                                                <th align="left" style="border:1px solid #e2e8f0;">Judul</th>
+                                                <th align="left" style="border:1px solid #e2e8f0;">Remark</th>
+                                                <th align="left" style="border:1px solid #e2e8f0;">Risiko</th>
+                                                <th align="left" style="border:1px solid #e2e8f0;">Umur</th>
+                                                <th align="left" style="border:1px solid #e2e8f0;">Lokasi</th>
+                                                <th align="left" style="border:1px solid #e2e8f0;">Dept / Company</th>
+                                            </tr>
+                                        </thead>
+                                        <tbody>
+                                        @foreach (var row in Model.OverdueHazardTop.Take(12))
+                                        {
+                                            <tr>
+                                                <td style="border:1px solid #e2e8f0;"><strong>@row.Code</strong></td>
+                                                <td style="border:1px solid #e2e8f0;">@row.Title</td>
+                                                <td style="border:1px solid #e2e8f0;">@(string.IsNullOrWhiteSpace(row.Remark) ? "-" : (row.Remark.Length > 60 ? row.Remark[..60] + "..." : row.Remark))</td>
+                                                <td style="border:1px solid #e2e8f0;">@row.RiskLevel</td>
+                                                <td style="border:1px solid #e2e8f0;">@row.AgeDays hari</td>
+                                                <td style="border:1px solid #e2e8f0;">@row.Lokasi</td>
+                                                <td style="border:1px solid #e2e8f0;">@row.Departemen / @row.Company</td>
+                                            </tr>
+                                        }
+                                        </tbody>
+                                    </table>
+                                </td>
+                            </tr>
+                        </table>
+                    </td>
+                </tr>
+            </table>
+        </td>
+    </tr>
+    <tr>
+        <td align="center" style="padding:12px 8px;font-size:12px;color:#475569;background:#f8fafc;border-top:1px solid #e2e8f0;">
+            Email ini dikirim otomatis by System Integration Departemen with &#10084;&#65039;
+        </td>
+    </tr>
+</table>
+</body>
+</html>
+

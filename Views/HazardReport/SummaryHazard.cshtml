@@ -1,0 +1,1306 @@
+﻿@model RM.Models.HazardSummaryViewModel
+@using System.Text.Json
+@using System.Linq
+@{
+    ViewData["Title"] = "Summary Hazard";
+    var emailMode = string.Equals(Context.Request.Query["email"], "1", StringComparison.OrdinalIgnoreCase)
+        || string.Equals(Context.Request.Query["mode"], "email", StringComparison.OrdinalIgnoreCase);
+
+    int RiskValue(string label)
+    {
+        var point = Model.RisikoOpenChart.FirstOrDefault(x => string.Equals(x.Label, label, StringComparison.OrdinalIgnoreCase));
+        return point?.Value ?? 0;
+    }
+
+    var riskKritis = RiskValue("Kritis");
+    var riskEkstrim = RiskValue("Ekstrim");
+    var riskTinggi = RiskValue("Tinggi");
+    var riskSedang = RiskValue("Sedang");
+    var riskRendah = RiskValue("Rendah");
+    var riskUnclassified = RiskValue("Tidak Terklasifikasi");
+    var riskInsiden = 0;
+    var riskTotal = Math.Max(1, riskKritis + riskEkstrim + riskTinggi + riskSedang + riskRendah + riskUnclassified);
+    var maxRiskLevel = Math.Max(1, new[] { riskInsiden, riskKritis, riskEkstrim, riskTinggi, riskSedang, riskRendah, riskUnclassified }.Max());
+    int FillPct(int value)
+    {
+        if (value <= 0) return 0;
+        return Math.Clamp((int)Math.Round((value * 100.0) / maxRiskLevel), 8, 100);
+    }
+
+    // Track bertingkat tetap supaya bentuk selalu piramida.
+    var widthInsiden = 22;
+    var widthKritis = 34;
+    var widthEkstrim = 46;
+    var widthTinggi = 58;
+    var widthSedang = 70;
+    var widthRendah = 82;
+    var widthUnclassified = 92;
+    var fillInsiden = FillPct(riskInsiden);
+    var fillKritis = FillPct(riskKritis);
+    var fillEkstrim = FillPct(riskEkstrim);
+    var fillTinggi = FillPct(riskTinggi);
+    var fillSedang = FillPct(riskSedang);
+    var fillRendah = FillPct(riskRendah);
+    var fillUnclassified = FillPct(riskUnclassified);
+    var pyramidInsight = riskRendah < riskSedang
+        ? "Catatan: level Rendah lebih sedikit daripada Sedang. Ini biasanya menandakan under-reporting near miss ringan, bukan berarti kondisi pasti lebih aman."
+        : "Distribusi sudah membentuk pola dasar piramida (Rendah cenderung lebih tinggi dibanding level berat).";
+
+    int StatusValue(string label)
+    {
+        var point = Model.StatusTemuanChart.FirstOrDefault(x => string.Equals(x.Label, label, StringComparison.OrdinalIgnoreCase));
+        return point?.Value ?? 0;
+    }
+    var statusOpen = StatusValue("Open");
+    var statusClose = StatusValue("Close");
+    var statusTotalKnown = Math.Max(1, statusOpen + statusClose);
+    var closeRateGauge = Math.Clamp((statusClose * 100.0) / statusTotalKnown, 0, 100);
+    var overduePressureGauge = statusOpen > 0 ? Math.Clamp((Model.OverdueOpen14Days * 100.0) / statusOpen, 0, 100) : 0;
+    var highRiskPressureGauge = statusOpen > 0 ? Math.Clamp((Model.HighRiskOpenCount * 100.0) / statusOpen, 0, 100) : 0;
+
+    var summaryCompanyCards = Model.CompanySummary.ToList();
+    var targetEmptyCompany = "PT UNGGUL ABADI INFRASTRUKTUR";
+    if (!summaryCompanyCards.Any(x => string.Equals(x.Company, targetEmptyCompany, StringComparison.OrdinalIgnoreCase)))
+    {
+        summaryCompanyCards.Add(new RM.Models.CompanySummaryPoint
+        {
+            Company = targetEmptyCompany,
+            Total = 0,
+            Open = 0,
+            Close = 0,
+            CloseRate = 0,
+            HighRiskOpen = 0,
+            Overdue7 = 0,
+            Overdue14 = 0,
+            KritisOpen = 0,
+            EkstrimOpen = 0,
+            TinggiOpen = 0,
+            SedangOpen = 0,
+            RendahOpen = 0,
+            DistinctDepartemenPelapor = 0,
+            TopDepartemenPelapor = "-",
+            TopAreaOpen = "-",
+            TopLokasiOpen = "-",
+            ColorHex = "#ec4899"
+        });
+    }
+}
+
+<style>
+    .hs-wrap { display:grid; gap:10px; font-family: "Poppins", "Segoe UI", sans-serif; color:#0b0f19; }
+    .hs-wrap.hs-email-mode {
+        width: 1400px;
+        min-width: 1400px;
+        max-width: 1400px;
+        margin: 0 auto;
+    }
+    .hs-hero {
+        background: linear-gradient(120deg,#0b1220 0%,#1d4ed8 45%,#0f766e 100%);
+        color:#eff6ff; border-radius:16px; padding:18px 20px; box-shadow:0 16px 38px rgba(15,23,42,.28);
+    }
+    .hs-hero h3 { margin:0; font-weight:800; font-size:30px; letter-spacing:.01em; }
+    .hs-hero p { margin:4px 0 0; opacity:.92; }
+    .hs-card { background:#fff; border:1px solid #dbe7f5; border-radius:14px; box-shadow:0 10px 26px rgba(15,23,42,.05); }
+    .hs-kpi { display:grid; grid-template-columns:repeat(7,minmax(0,1fr)); gap:8px; }
+    .hs-k { border:1px solid #dbe7f5; border-radius:12px; padding:10px 12px; background:#f8fbff; }
+    .hs-k .l { font-size:12px; text-transform:uppercase; letter-spacing:.06em; color:#374151; font-weight:700; }
+    .hs-k .v { font-size:30px; font-weight:800; color:#070b12; line-height:1.15; }
+    .hs-k .s { font-size:12px; color:#334155; font-weight:600; }
+    .hs-grid2 { display:grid; grid-template-columns:1fr 1fr; gap:12px; }
+    .hs-grid3 { display:grid; grid-template-columns:1fr 1fr 1fr; gap:12px; }
+    .hs-head { padding:12px 14px; border-bottom:1px solid #e7eef8; }
+    .hs-head h5 { margin:0; font-size:20px; font-weight:800; color:#070b12; line-height:1.2; }
+    .hs-head p { margin:3px 0 0; font-size:13px; color:#334155; font-weight:500; }
+    .hs-body { padding:12px; }
+    .hs-chart { height:250px; }
+    .hs-chart-sm { height:220px; }
+    .hs-mini-table { max-height: 150px; overflow:auto; }
+    .hs-chip-list { display:flex; flex-wrap:wrap; gap:8px; }
+    .hs-chip { padding:6px 11px; border-radius:999px; border:1px solid #c9dbf2; background:#f8fbff; font-size:12px; color:#0f172a; font-weight:700; }
+    .table thead th { font-size:12px; font-weight:800; color:#111827; }
+    .table tbody td { font-size:12px; color:#111827; font-weight:500; }
+    .hs-overdue-table { max-height: 220px; overflow:auto; }
+    .hs-overdue-info { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:8px; margin-bottom:8px; }
+    .hs-overdue-info .item { border:1px solid #fde68a; background:#fffaf0; border-radius:10px; padding:8px 10px; }
+    .hs-overdue-info .item b { display:block; font-size:12px; color:#7c2d12; margin-bottom:2px; }
+    .hs-overdue-info .item span { font-size:12px; color:#334155; }
+    .hs-company-dot { width:10px; height:10px; border-radius:999px; display:inline-block; margin-right:6px; }
+    .hs-danger-score { font-weight:800; color:#7f1d1d; }
+    .hs-company-detail-grid { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:10px; }
+    .hs-company-detail-card { border:1px solid #dbe7f5; border-radius:12px; background:#f8fbff; overflow:hidden; }
+    .hs-company-detail-head { padding:10px 12px; color:#0b0f19; font-weight:800; border-bottom:1px solid #dbe7f5; display:flex; justify-content:space-between; gap:8px; }
+    .hs-company-detail-body { padding:10px 12px; display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:8px; }
+    .hs-company-detail-item { border:1px solid #e2e8f0; border-radius:10px; padding:8px; background:#fff; }
+    .hs-company-detail-item b { display:block; font-size:11px; color:#475569; text-transform:uppercase; letter-spacing:.05em; }
+    .hs-company-detail-item span { font-size:18px; font-weight:800; color:#0b0f19; line-height:1.15; }
+    .hs-company-detail-note { font-size:12px; color:#334155; font-weight:600; }
+    .hs-gauge-grid { display:grid; grid-template-columns:repeat(6,minmax(0,1fr)); gap:10px; }
+    .hs-gauge-card { border:1px solid #dbe7f5; border-radius:12px; background:#f8fbff; padding:10px; }
+    .hs-gauge-title { font-size:12px; text-transform:uppercase; letter-spacing:.06em; font-weight:800; color:#334155; margin-bottom:2px; }
+    .hs-gauge-value { font-size:28px; line-height:1.1; font-weight:900; color:#0b0f19; }
+    .hs-gauge-note { font-size:12px; color:#334155; font-weight:600; margin-bottom:6px; }
+    .hs-gauge-wrap { height:120px; }
+    .hs-compliance-caption { margin-top:10px; border:1px solid #dbe7f5; border-radius:10px; background:#f8fbff; padding:10px 12px; }
+    .hs-compliance-caption-grid { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:8px; }
+    .hs-compliance-caption-item { font-size:12px; color:#334155; font-weight:600; line-height:1.35; }
+    .hs-compliance-caption-item b { color:#0b0f19; }
+    .hs-risk-badge { padding:2px 8px; border-radius:999px; font-size:11px; font-weight:700; display:inline-flex; }
+    .hs-risk-r5 { background:#fee2e2; color:#991b1b; }
+    .hs-risk-r4 { background:#ffedd5; color:#9a3412; }
+    .hs-risk-r3 { background:#fef3c7; color:#92400e; }
+    .hs-risk-r2 { background:#dcfce7; color:#166534; }
+    .hs-risk-r1 { background:#dbeafe; color:#1d4ed8; }
+    .hs-risk-mini { display:flex; flex-wrap:wrap; gap:8px; align-items:center; }
+    .hs-risk-pill { display:inline-flex; align-items:center; gap:6px; font-size:11px; font-weight:800; color:#0f172a; }
+    .hs-risk-dot { width:10px; height:10px; border-radius:999px; display:inline-block; border:1px solid rgba(15,23,42,.15); }
+    .hs-risk-dot.kritis { background:#b91c1c; }
+    .hs-risk-dot.ekstrim { background:#ea580c; }
+    .hs-risk-dot.tinggi { background:#f59e0b; }
+    .hs-risk-dot.sedang { background:#22c55e; }
+    .hs-risk-dot.rendah { background:#3b82f6; }
+    .hs-risk-legend { display:flex; flex-wrap:wrap; gap:10px; margin-top:8px; font-size:11px; color:#334155; font-weight:700; }
+    .hs-risk-legend-item { display:inline-flex; align-items:center; gap:6px; }
+    .hs-pyramid-wrap { display:grid; gap:10px; }
+    .hs-pyramid {
+        display:grid;
+        gap:7px;
+        justify-items:center;
+        padding:12px 0 6px;
+        background:
+            radial-gradient(circle at 50% 0%, rgba(37,99,235,.08), transparent 62%),
+            linear-gradient(180deg, rgba(248,250,252,.85), rgba(255,255,255,.98));
+        border:1px solid #dbe7f5;
+        border-radius:14px;
+    }
+    .hs-pyramid-step {
+        position:relative;
+        border:1.5px solid #475569;
+        border-radius:11px;
+        background:linear-gradient(180deg,#f8fafc 0%, #eef2f7 100%);
+        min-height:42px;
+        overflow:hidden;
+        box-shadow:
+            0 1px 0 rgba(255,255,255,.9) inset,
+            0 0 0 1px rgba(148,163,184,.25) inset,
+            0 8px 18px rgba(15,23,42,.10);
+    }
+    .hs-pyramid-step::after{
+        content:"";
+        position:absolute;
+        left:0; right:0; top:0;
+        height:40%;
+        background:linear-gradient(180deg,rgba(255,255,255,.35),rgba(255,255,255,0));
+        pointer-events:none;
+        z-index:0;
+    }
+    .hs-pyramid-fill {
+        position:absolute;
+        left:0;
+        top:0;
+        bottom:0;
+        border-right:1px solid rgba(255,255,255,.65);
+        box-shadow: 0 0 0 1px rgba(15,23,42,.06) inset;
+    }
+    .hs-pyramid-layer {
+        color:#0b0f19;
+        padding:10px 14px;
+        display:flex;
+        justify-content:space-between;
+        align-items:center;
+        gap:10px;
+        font-weight:800;
+        position:relative;
+        z-index:1;
+    }
+    .hs-pyramid-layer .lvl { font-size:12px; text-transform:uppercase; letter-spacing:.08em; font-weight:900; }
+    .hs-pyramid-layer .cnt { font-size:22px; line-height:1; font-weight:900; color:#0f172a; text-shadow:0 1px 0 rgba(255,255,255,.45); }
+    .hs-pyramid-insiden .hs-pyramid-fill { background:linear-gradient(120deg,#0f172a,#1e293b); }
+    .hs-pyramid-kritis .hs-pyramid-fill { background:linear-gradient(120deg,#7f1d1d,#b91c1c); }
+    .hs-pyramid-ekstrim .hs-pyramid-fill { background:linear-gradient(120deg,#991b1b,#dc2626); }
+    .hs-pyramid-tinggi .hs-pyramid-fill { background:linear-gradient(120deg,#9a3412,#f97316); }
+    .hs-pyramid-sedang .hs-pyramid-fill { background:linear-gradient(120deg,#92400e,#eab308); }
+    .hs-pyramid-rendah .hs-pyramid-fill { background:linear-gradient(120deg,#166534,#22c55e); }
+    .hs-pyramid-na .hs-pyramid-fill { background:linear-gradient(120deg,#334155,#64748b); }
+    .hs-pyramid-hint { border:1px solid #dbe7f5; background:#f8fbff; border-radius:10px; padding:8px 10px; font-size:12px; color:#334155; font-weight:600; }
+    .hs-pyramid-insight { border:1px solid #fde68a; background:#fff7ed; border-radius:10px; padding:8px 10px; font-size:12px; color:#7c2d12; font-weight:600; }
+    @@media (min-width:1360px){
+        .hs-grid2{grid-template-columns:1.2fr .8fr;}
+    }
+    @@media (max-width:1500px){
+        .hs-wrap:not(.hs-email-mode) .hs-kpi{grid-template-columns:repeat(4,minmax(0,1fr));}
+        .hs-wrap:not(.hs-email-mode) .hs-gauge-grid{grid-template-columns:repeat(3,minmax(0,1fr));}
+    }
+    @@media (max-width:1200px){
+        .hs-wrap:not(.hs-email-mode) .hs-kpi{grid-template-columns:repeat(3,minmax(0,1fr));}
+        .hs-wrap:not(.hs-email-mode) .hs-gauge-grid{grid-template-columns:repeat(2,minmax(0,1fr));}
+        .hs-wrap:not(.hs-email-mode) .hs-compliance-caption-grid{grid-template-columns:repeat(2,minmax(0,1fr));}
+    }
+    @@media (max-width:1100px){
+        .hs-wrap:not(.hs-email-mode) .hs-kpi{grid-template-columns:repeat(2,minmax(0,1fr));}
+        .hs-wrap:not(.hs-email-mode) .hs-grid2,.hs-wrap:not(.hs-email-mode) .hs-grid3{grid-template-columns:1fr;}
+        .hs-wrap:not(.hs-email-mode) .hs-gauge-grid{grid-template-columns:1fr;}
+        .hs-wrap:not(.hs-email-mode) .hs-compliance-caption-grid{grid-template-columns:1fr;}
+        .hs-wrap:not(.hs-email-mode) .hs-company-detail-grid{grid-template-columns:1fr;}
+        .hs-wrap:not(.hs-email-mode) .hs-chart,.hs-wrap:not(.hs-email-mode) .hs-chart-sm{height:240px;}
+    }
+    @@media (max-width:640px){
+        .hs-wrap:not(.hs-email-mode) .hs-kpi{grid-template-columns:1fr;}
+        .hs-wrap:not(.hs-email-mode) .hs-chart,.hs-wrap:not(.hs-email-mode) .hs-chart-sm{height:220px;}
+        .hs-wrap:not(.hs-email-mode) .hs-head h5{font-size:18px;}
+        .hs-wrap:not(.hs-email-mode) .hs-overdue-info{grid-template-columns:1fr;}
+    }
+</style>
+
+<div class="hs-wrap @(emailMode ? "hs-email-mode" : "")">
+    <div class="hs-hero">
+        <h3><i class="fas fa-chart-column mr-2"></i>Summary Hazard</h3>
+        <p>Ringkasan eksekutif untuk menilai kualitas penutupan temuan, tekanan risiko terbuka, dan prioritas pengendalian operasional.</p>
+        <div class="small mt-2">Periode analisis: <strong>@Model.StartDate.ToString("dd MMM yyyy") - @Model.EndDate.ToString("dd MMM yyyy")</strong></div>
+    </div>
+
+    @if (ViewData["DbError"] is string dbError && !string.IsNullOrWhiteSpace(dbError))
+    {
+        <div class="alert alert-danger mb-0 mt-2 py-2">@dbError</div>
+    }
+
+    <div class="hs-kpi">
+        <div class="hs-k"><div class="l">Total Hazard Report</div><div class="v">@Model.TotalHazardReport.ToString("N0")</div><div class="s">bulan berjalan</div></div>
+        <div class="hs-k"><div class="l">Total KTA</div><div class="v">@Model.TotalKta.ToString("N0")</div><div class="s">Kondisi Tidak Aman</div></div>
+        <div class="hs-k"><div class="l">Total TTA</div><div class="v">@Model.TotalTta.ToString("N0")</div><div class="s">Tindakan Tidak Aman</div></div>
+        <div class="hs-k"><div class="l">Open Overdue > 7 Hari</div><div class="v">@Model.OverdueOpen7Days.ToString("N0")</div><div class="s">belum close melewati SLA awal</div></div>
+        <div class="hs-k"><div class="l">Open Overdue > 14 Hari</div><div class="v">@Model.OverdueOpen14Days.ToString("N0")</div><div class="s">prioritas tindakan cepat</div></div>
+        <div class="hs-k"><div class="l">Open Risiko Tinggi</div><div class="v">@Model.HighRiskOpenCount.ToString("N0")</div><div class="s">kritis / ekstrim / tinggi</div></div>
+    </div>
+    <div class="hs-grid2">
+        <div class="hs-card">
+            <div class="hs-head"><h5>Analisa Hazard Report</h5><p>Ringkasan komprehensif dari analisis seluruh komponen per-prioritas untuk pemahaman holistik kondisi keselamatan.</p></div>
+            <div class="hs-body">
+                <div id="componentAnalysisSummaryDiv" class="alert alert-primary mb-2" style="font-size:13px; line-height:1.6;">
+                    <em>Loading analysis...</em>
+                </div>
+                <!-- Summary digenerate dari semua component analysis -->
+                <div class="hs-company-detail-grid">
+                    @foreach (var c in summaryCompanyCards)
+                    {
+                        var highRiskRatio = c.Open > 0 ? (c.HighRiskOpen * 100.0 / c.Open) : 0.0;
+                        <div class="hs-company-detail-card">
+                            <div class="hs-company-detail-head" style="background:linear-gradient(120deg,@c.ColorHex 0%, #0f172a 160%); color:#fff;">
+                                <span>@c.Company</span>
+                                <span>Close @c.CloseRate.ToString("0.0")%</span>
+                            </div>
+                            <div class="hs-company-detail-body">
+                                <div class="hs-company-detail-item"><b>Total Hazard</b><span>@c.Total.ToString("N0")</span></div>
+                                <div class="hs-company-detail-item"><b>Open / Close</b><span>@c.Open.ToString("N0") / @c.Close.ToString("N0")</span></div>
+                                <div class="hs-company-detail-item"><b>High Risk Open</b><span>@c.HighRiskOpen.ToString("N0")</span></div>
+                                <div class="hs-company-detail-item"><b>Rasio High Risk</b><span>@highRiskRatio.ToString("0.0")%</span></div>
+                                <div class="hs-company-detail-item"><b>Overdue 7 / 14</b><span>@c.Overdue7.ToString("N0") / @c.Overdue14.ToString("N0")</span></div>
+                                <div class="hs-company-detail-item">
+                                    <b>Komposisi Risiko Prioritas (Open)</b>
+                                    <div class="hs-risk-mini">
+                                        <span class="hs-risk-pill"><span class="hs-risk-dot kritis"></span>K:@c.KritisOpen</span>
+                                        <span class="hs-risk-pill"><span class="hs-risk-dot ekstrim"></span>E:@c.EkstrimOpen</span>
+                                        <span class="hs-risk-pill"><span class="hs-risk-dot tinggi"></span>T:@c.TinggiOpen</span>
+                                    </div>
+                                </div>
+                            </div>
+                            <div class="px-3 pb-3">
+                                <div class="hs-company-detail-note">Departemen dominan: <strong>@c.TopDepartemenPelapor</strong> (@c.DistinctDepartemenPelapor.ToString("N0") departemen)</div>
+                                <div class="hs-company-detail-note">Area / Lokasi open dominan: <strong>@c.TopAreaOpen</strong> / <strong>@c.TopLokasiOpen</strong></div>
+                            </div>
+                        </div>
+                    }
+                </div>
+                <div class="hs-risk-legend">
+                    <span class="hs-risk-legend-item"><span class="hs-risk-dot kritis"></span>K = Kritis</span>
+                    <span class="hs-risk-legend-item"><span class="hs-risk-dot ekstrim"></span>E = Ekstrim</span>
+                    <span class="hs-risk-legend-item"><span class="hs-risk-dot tinggi"></span>T = Tinggi</span>
+                </div>
+            </div>
+        </div>
+        <div class="hs-card">
+            <div class="hs-head"><h5>Piramida Keselamatan Berdasarkan Tingkat Risiko</h5><p>Sumber data asli: hazard_danger_name (status Open), kritis ditempatkan paling atas</p></div>
+            <div class="hs-body">
+                <div class="hs-pyramid-wrap">
+                    <div class="hs-pyramid">
+                        <div class="hs-pyramid-step hs-pyramid-insiden" style="width:@(widthInsiden)%;">
+                            <div class="hs-pyramid-fill" style="width:@(fillInsiden)%;"></div>
+                            <div class="hs-pyramid-layer"><span class="lvl">Insiden</span><span class="cnt">@riskInsiden.ToString("N0")</span></div>
+                        </div>
+                        <div class="hs-pyramid-step hs-pyramid-kritis" style="width:@(widthKritis)%;">
+                            <div class="hs-pyramid-fill" style="width:@(fillKritis)%;"></div>
+                            <div class="hs-pyramid-layer"><span class="lvl">Kritis</span><span class="cnt">@riskKritis.ToString("N0")</span></div>
+                        </div>
+                        <div class="hs-pyramid-step hs-pyramid-ekstrim" style="width:@(widthEkstrim)%;">
+                            <div class="hs-pyramid-fill" style="width:@(fillEkstrim)%;"></div>
+                            <div class="hs-pyramid-layer"><span class="lvl">Ekstrim</span><span class="cnt">@riskEkstrim.ToString("N0")</span></div>
+                        </div>
+                        <div class="hs-pyramid-step hs-pyramid-tinggi" style="width:@(widthTinggi)%;">
+                            <div class="hs-pyramid-fill" style="width:@(fillTinggi)%;"></div>
+                            <div class="hs-pyramid-layer"><span class="lvl">Tinggi</span><span class="cnt">@riskTinggi.ToString("N0")</span></div>
+                        </div>
+                        <div class="hs-pyramid-step hs-pyramid-sedang" style="width:@(widthSedang)%;">
+                            <div class="hs-pyramid-fill" style="width:@(fillSedang)%;"></div>
+                            <div class="hs-pyramid-layer"><span class="lvl">Sedang</span><span class="cnt">@riskSedang.ToString("N0")</span></div>
+                        </div>
+                        <div class="hs-pyramid-step hs-pyramid-rendah" style="width:@(widthRendah)%;">
+                            <div class="hs-pyramid-fill" style="width:@(fillRendah)%;"></div>
+                            <div class="hs-pyramid-layer"><span class="lvl">Rendah</span><span class="cnt">@riskRendah.ToString("N0")</span></div>
+                        </div>
+                        @if (riskUnclassified > 0)
+                        {
+                            <div class="hs-pyramid-step hs-pyramid-na" style="width:@(widthUnclassified)%;">
+                                <div class="hs-pyramid-fill" style="width:@(fillUnclassified)%;"></div>
+                                <div class="hs-pyramid-layer"><span class="lvl">Tidak Terklasifikasi</span><span class="cnt">@riskUnclassified.ToString("N0")</span></div>
+                            </div>
+                        }
+                    </div>
+
+                    <div class="hs-pyramid-hint">
+                        Total Open (semua level): <strong>@((riskKritis + riskEkstrim + riskTinggi + riskSedang + riskRendah + riskUnclassified).ToString("N0"))</strong>
+                    </div>
+                    <div class="hs-pyramid-insight">@pyramidInsight</div>
+
+                    <div class="hs-mini-table">
+                        <table class="table table-sm table-hover mb-0">
+                            <thead class="thead-light"><tr><th>Level Risiko</th><th>Jumlah</th><th>Komposisi</th></tr></thead>
+                            <tbody>
+                                <tr><td>Insiden</td><td>@riskInsiden.ToString("N0")</td><td>0.0%</td></tr>
+                                <tr><td>Kritis</td><td>@riskKritis.ToString("N0")</td><td>@((riskKritis * 100.0 / riskTotal).ToString("0.0"))%</td></tr>
+                                <tr><td>Ekstrim</td><td>@riskEkstrim.ToString("N0")</td><td>@((riskEkstrim * 100.0 / riskTotal).ToString("0.0"))%</td></tr>
+                                <tr><td>Tinggi</td><td>@riskTinggi.ToString("N0")</td><td>@((riskTinggi * 100.0 / riskTotal).ToString("0.0"))%</td></tr>
+                                <tr><td>Sedang</td><td>@riskSedang.ToString("N0")</td><td>@((riskSedang * 100.0 / riskTotal).ToString("0.0"))%</td></tr>
+                                <tr><td>Rendah</td><td>@riskRendah.ToString("N0")</td><td>@((riskRendah * 100.0 / riskTotal).ToString("0.0"))%</td></tr>
+                                @if (riskUnclassified > 0)
+                                {
+                                    <tr><td>Tidak Terklasifikasi</td><td>@riskUnclassified.ToString("N0")</td><td>@((riskUnclassified * 100.0 / riskTotal).ToString("0.0"))%</td></tr>
+                                }
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    
+
+
+    <div class="hs-card">
+        <div class="hs-head"><h5>Compliance Risk</h5></div>
+        <div class="hs-body">
+            <div class="hs-gauge-grid">
+                <div class="hs-gauge-card">
+                    <div class="hs-gauge-title">Compliance Close</div>
+                    <div class="hs-gauge-value">@closeRateGauge.ToString("0.0")%</div>
+                    <div class="hs-gauge-note">Semakin tinggi semakin sehat</div>
+                    <div class="hs-gauge-wrap"><canvas id="hsGaugeCloseRate"></canvas></div>
+                </div>
+                <div class="hs-gauge-card">
+                    <div class="hs-gauge-title">Overdue</div>
+                    <div class="hs-gauge-value">@overduePressureGauge.ToString("0.0")%</div>
+                    <div class="hs-gauge-note">Proporsi overdue dari total open</div>
+                    <div class="hs-gauge-wrap"><canvas id="hsGaugeOverdue"></canvas></div>
+                </div>
+                <div class="hs-gauge-card">
+                    <div class="hs-gauge-title">Compliance Risk</div>
+                    <div class="hs-gauge-value">@highRiskPressureGauge.ToString("0.0")%</div>
+                    <div class="hs-gauge-note">Proporsi high-risk dari total open</div>
+                    <div class="hs-gauge-wrap"><canvas id="hsGaugeHighRisk"></canvas></div>
+                </div>
+                <div class="hs-gauge-card">
+                    <div class="hs-gauge-title">Risk Reduction Index (RRI)</div>
+                    <div class="hs-gauge-value">@Model.RiskReductionIndex.ToString("0.0")%</div>
+                    <div class="hs-gauge-note">Risiko berbobot yang berhasil ditutup</div>
+                    <div class="hs-gauge-wrap"><canvas id="hsGaugeRri"></canvas></div>
+                </div>
+                <div class="hs-gauge-card">
+                    <div class="hs-gauge-title">Repeat Hazard Rate (RHR)</div>
+                    <div class="hs-gauge-value">@Model.RepeatHazardRate.ToString("0.0")%</div>
+                    <div class="hs-gauge-note">@Model.RepeatHazardSignatureCount.ToString("N0") repeat dari @Model.UniqueHazardSignatureCount.ToString("N0") signature</div>
+                    <div class="hs-gauge-wrap"><canvas id="hsGaugeRhr"></canvas></div>
+                </div>
+                <div class="hs-gauge-card">
+                    <div class="hs-gauge-title">High-Risk Resolution</div>
+                    <div class="hs-gauge-value">@Model.HighRiskResolutionRate.ToString("0.0")%</div>
+                    <div class="hs-gauge-note">Close high-risk dibanding total high-risk</div>
+                    <div class="hs-gauge-wrap"><canvas id="hsGaugeHighRiskResolve"></canvas></div>
+                </div>
+            </div>
+            <div class="hs-compliance-caption">
+                <div class="hs-compliance-caption-grid">
+                    <div class="hs-compliance-caption-item"><b>Compliance Close</b>: persentase temuan yang sudah status <b>Close</b> dari total Open+Close.</div>
+                    <div class="hs-compliance-caption-item"><b>Overdue</b>: proporsi temuan Open yang melewati SLA <b>&gt;14 hari</b>. Lebih rendah lebih baik.</div>
+                    <div class="hs-compliance-caption-item"><b>Compliance Risk</b>: proporsi Open dengan risiko <b>Kritis/Ekstrim/Tinggi</b>. Lebih rendah lebih baik.</div>
+                    <div class="hs-compliance-caption-item"><b>RRI</b>: bobot risiko yang berhasil ditutup (Rendah=1 s/d Kritis=5). Lebih tinggi lebih baik.</div>
+                    <div class="hs-compliance-caption-item"><b>RHR</b>: persentase signature hazard yang berulang (type+area+lokasi+PJA). Lebih rendah lebih sehat.</div>
+                    <div class="hs-compliance-caption-item"><b>High-Risk Resolution</b>: persentase temuan risiko tinggi yang berhasil ditutup.</div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="hs-grid2">
+        <div class="hs-card">
+            <div class="hs-head"><h5>Trend Hazard Report (7 Hari)</h5><p>Pergerakan harian KTA dan TTA untuk membaca arah kinerja pengendalian.</p></div>
+            <div class="hs-body"><div class="hs-chart"><canvas id="hsTrend"></canvas></div></div>
+        </div>
+    </div>
+
+    <div class="hs-grid2">
+        <div class="hs-card">
+            <div class="hs-head"><h5>Kinerja Departemen Sesuai Company</h5><p>Perbandingan open dan close pada kombinasi departemen-perusahaan dengan volume tertinggi.</p></div>
+            <div class="hs-body">
+                <div class="hs-chart-sm"><canvas id="hsDeptCompany"></canvas></div>
+            </div>
+        </div>
+        <div class="hs-card">
+            <div class="hs-head"><h5>Lokasi Hazard Terbanyak (Open vs Close)</h5><p>Lokasi prioritas berdasarkan volume temuan dan status penyelesaian.</p></div>
+            <div class="hs-body">
+                <div class="hs-chart-sm"><canvas id="hsLocationOpenClose"></canvas></div>
+            </div>
+        </div>
+    </div>
+
+    <div class="hs-grid2">
+        <div class="hs-card">
+            <div class="hs-head"><h5>Hazard Type (Open vs Close)</h5><p>Distribusi status temuan per jenis hazard utama.</p></div>
+            <div class="hs-body">
+                <div class="hs-chart-sm"><canvas id="hsHazardTypeStatus"></canvas></div>
+            </div>
+        </div>
+        <div class="hs-card">
+            <div class="hs-head"><h5>Hazard Subtype (Open vs Close)</h5><p>Detail subtype untuk membaca kategori yang paling perlu ditindak.</p></div>
+            <div class="hs-body">
+                <div class="hs-chart-sm"><canvas id="hsHazardSubtypeStatus"></canvas></div>
+            </div>
+        </div>
+    </div>
+
+    <div class="hs-card">
+        <div class="hs-head"><h5>Overdue Lama Belum Close (Prioritas Tertinggi)</h5><p>Urutan: risiko tertinggi (Kritis/Ekstrim/Tinggi) lalu umur open terlama (hari)</p></div>
+        <div class="hs-body">
+            <div class="hs-overdue-info">
+                <div class="item"><b>Definisi Overdue</b><span>Temuan status <strong>Open</strong> yang belum ditutup melewati SLA pemantauan.</span></div>
+                <div class="item"><b>Prioritas Risiko</b><span>Kritis (5) -> Ekstrim (4) -> Tinggi (3) -> Sedang (2) -> Rendah (1).</span></div>
+                <div class="item"><b>Aksi Pengawasan</b><span>Fokuskan inspeksi ke baris atas lebih dulu (risk rank tinggi + age hari besar).</span></div>
+            </div>
+            <div class="alert alert-warning py-2 px-3 mb-2" style="font-size:12px;">
+                <strong>Penjelasan:</strong> ini adalah temuan berstatus <strong>Open</strong> yang sudah lama belum ditutup.
+                Prioritas urut: <strong>Risiko tertinggi</strong> (Kritis/Ekstrim/Tinggi) lalu <strong>umur hari terlama</strong>.
+            </div>
+            <div class="hs-overdue-table">
+                <table class="table table-sm table-hover mb-0">
+                    <thead class="thead-light">
+                        <tr>
+                            <th>Kode</th>
+                            <th>Judul</th>
+                            <th>Remark</th>
+                            <th>Risiko</th>
+                            <th>Umur</th>
+                            <th>Tanggal</th>
+                            <th>Lokasi</th>
+                            <th>Dept / Company</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                    @foreach (var row in Model.OverdueHazardTop)
+                    {
+                        var riskClass = row.RiskRank >= 5 ? "hs-risk-r5"
+                            : row.RiskRank == 4 ? "hs-risk-r4"
+                            : row.RiskRank == 3 ? "hs-risk-r3"
+                            : row.RiskRank == 2 ? "hs-risk-r2"
+                            : "hs-risk-r1";
+                        <tr>
+                            <td><strong>@row.Code</strong></td>
+                            <td>@row.Title</td>
+                            <td title="@row.Remark">@(string.IsNullOrWhiteSpace(row.Remark) ? "-" : (row.Remark.Length > 64 ? row.Remark[..64] + "..." : row.Remark))</td>
+                            <td><span class="hs-risk-badge @riskClass">@row.RiskLevel</span></td>
+                            <td>@row.AgeDays hari</td>
+                            <td>@(row.Date?.ToString("dd MMM yyyy") ?? "-")</td>
+                            <td>@row.Lokasi</td>
+                            <td>@row.Departemen<br /><small>@row.Company</small></td>
+                        </tr>
+                    }
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <script src="~/lib/chart.js/chart.umd.min.js"></script>
+    <script>
+        (() => {
+            if (typeof Chart === 'undefined') return;
+            Chart.defaults.color = '#0b0f19';
+            Chart.defaults.font.family = 'Poppins, Segoe UI, sans-serif';
+            Chart.defaults.font.size = 12;
+            Chart.defaults.font.weight = '600';
+
+            const pick = (obj, ...keys) => {
+                for (const k of keys) {
+                    if (obj && obj[k] !== undefined && obj[k] !== null) return obj[k];
+                }
+                return null;
+            };
+            const trendLabels = @Html.Raw(JsonSerializer.Serialize(Model.TrendLabels));
+            const trendKta = @Html.Raw(JsonSerializer.Serialize(Model.TrendKta));
+            const trendTta = @Html.Raw(JsonSerializer.Serialize(Model.TrendTta));
+            const dept = @Html.Raw(JsonSerializer.Serialize(Model.DepartemenPelaporChart));
+            const deptTop = @Html.Raw(JsonSerializer.Serialize(Model.DepartemenPelaporTop));
+            const status = @Html.Raw(JsonSerializer.Serialize(Model.StatusTemuanChart));
+            const loc = @Html.Raw(JsonSerializer.Serialize(Model.LokasiOpenChart));
+            const locDetail = @Html.Raw(JsonSerializer.Serialize(Model.LokasiOpenDetail));
+            const companySummary = @Html.Raw(JsonSerializer.Serialize(Model.CompanySummary));
+            const areaDanger = @Html.Raw(JsonSerializer.Serialize(Model.AreaDangerTop));
+            const deptCompanyPerf = @Html.Raw(JsonSerializer.Serialize(Model.DeptCompanyPerformanceChart));
+            const lokasiStatus = @Html.Raw(JsonSerializer.Serialize(Model.LokasiStatusChart));
+            const hazardTypeStatus = @Html.Raw(JsonSerializer.Serialize(Model.HazardTypeStatusChart));
+            const hazardSubtypeStatus = @Html.Raw(JsonSerializer.Serialize(Model.HazardSubtypeStatusChart));
+
+            const opts = {
+                responsive: true,
+                maintainAspectRatio: false,
+                plugins: {
+                    legend: {
+                        labels: {
+                            usePointStyle: true,
+                            boxWidth: 10,
+                            color: '#0b0f19',
+                            font: { size: 12, weight: '700' }
+                        }
+                    },
+                    tooltip: {
+                        titleColor: '#0b0f19',
+                        bodyColor: '#0b0f19',
+                        backgroundColor: 'rgba(255,255,255,.96)',
+                        borderColor: '#cbd5e1',
+                        borderWidth: 1
+                    }
+                }
+            };
+
+            const gaugeNeedle = {
+                id: 'gaugeNeedle',
+                afterDatasetDraw(chart, args) {
+                    if (!chart?.config?.options?.plugins?.gaugeNeedle?.enabled) return;
+                    if (args.index !== 0) return;
+                    const ds = chart.data.datasets[0];
+                    const value = Number(ds?.needleValue ?? 0);
+                    const meta = chart.getDatasetMeta(0);
+                    const arc = meta?.data?.[0];
+                    if (!arc) return;
+                    const min = 0;
+                    const max = 100;
+                    const pct = Math.max(0, Math.min(1, (value - min) / (max - min)));
+                    const angle = Math.PI + (Math.PI * pct);
+                    const cx = arc.x;
+                    const cy = arc.y;
+                    const radius = arc.outerRadius * 0.78;
+                    const tx = cx + Math.cos(angle) * radius;
+                    const ty = cy + Math.sin(angle) * radius;
+                    const ctx = chart.ctx;
+                    ctx.save();
+                    ctx.strokeStyle = '#0f172a';
+                    ctx.lineWidth = 3;
+                    ctx.beginPath();
+                    ctx.moveTo(cx, cy);
+                    ctx.lineTo(tx, ty);
+                    ctx.stroke();
+                    ctx.fillStyle = '#0f172a';
+                    ctx.beginPath();
+                    ctx.arc(cx, cy, 5, 0, Math.PI * 2);
+                    ctx.fill();
+                    ctx.restore();
+                }
+            };
+            Chart.register(gaugeNeedle);
+
+            const gaugeOpts = {
+                responsive: true,
+                maintainAspectRatio: false,
+                rotation: -90,
+                circumference: 180,
+                cutout: '72%',
+                plugins: { legend: { display: false }, tooltip: { enabled: false }, gaugeNeedle: { enabled: true } }
+            };
+            const gaugeData = (value, invert = false, el = null) => {
+                const needle = invert ? (100 - value) : value;
+                const steps = 12;
+                const data = Array.from({ length: steps }, () => 100 / steps);
+                const colors = [];
+                const safeEl = el;
+                for (let i = 0; i < steps; i++) {
+                    const t = i / (steps - 1);
+                    if (safeEl) {
+                        const areaW = safeEl.width || 260;
+                        const g = safeEl.getContext('2d').createLinearGradient(0, 0, areaW, 0);
+                        const from = invert ? '#22c55e' : '#ef4444';
+                        const mid = '#f59e0b';
+                        const to = invert ? '#ef4444' : '#22c55e';
+                        g.addColorStop(0, from);
+                        g.addColorStop(0.5, mid);
+                        g.addColorStop(1, to);
+                        colors.push(g);
+                    } else {
+                        colors.push(t < 0.5 ? '#f59e0b' : '#22c55e');
+                    }
+                }
+
+                return {
+                    labels: ['Gauge'],
+                    datasets: [{
+                        data,
+                        backgroundColor: colors,
+                        borderWidth: 0,
+                        needleValue: needle
+                    }]
+                };
+            };
+            const mkGauge = (id, value, invert = false) => {
+                const el = document.getElementById(id);
+                if (!el) return;
+                new Chart(el, { type: 'doughnut', data: gaugeData(value, invert, el), options: gaugeOpts });
+            };
+            mkGauge('hsGaugeCloseRate', @closeRateGauge.ToString("0.##", System.Globalization.CultureInfo.InvariantCulture), false);
+            mkGauge('hsGaugeOverdue', @overduePressureGauge.ToString("0.##", System.Globalization.CultureInfo.InvariantCulture), true);
+            mkGauge('hsGaugeHighRisk', @highRiskPressureGauge.ToString("0.##", System.Globalization.CultureInfo.InvariantCulture), true);
+            mkGauge('hsGaugeRri', @Model.RiskReductionIndex.ToString("0.##", System.Globalization.CultureInfo.InvariantCulture), false);
+            mkGauge('hsGaugeRhr', @Model.RepeatHazardRate.ToString("0.##", System.Globalization.CultureInfo.InvariantCulture), true);
+            mkGauge('hsGaugeHighRiskResolve', @Model.HighRiskResolutionRate.ToString("0.##", System.Globalization.CultureInfo.InvariantCulture), false);
+
+            const buildOpenCloseHorizontal = (canvasId, rows, mapLabel, mapOpen, mapClose, palette = {}) => {
+                const el = document.getElementById(canvasId);
+                if (!el || !Array.isArray(rows)) return;
+                const openStart = palette.openStart || '#ef4444';
+                const openEnd = palette.openEnd || '#b91c1c';
+                const closeStart = palette.closeStart || '#06b6d4';
+                const closeEnd = palette.closeEnd || '#2563eb';
+                const labels = rows.map(mapLabel).map(x => String(x || '(N/A)'));
+                const openData = rows.map(mapOpen).map(x => Number(x || 0));
+                const closeData = rows.map(mapClose).map(x => Number(x || 0));
+                new Chart(el, {
+                    type: 'bar',
+                    data: {
+                        labels,
+                        datasets: [
+                            {
+                                label: 'Open',
+                                data: openData,
+                                backgroundColor: (ctx) => {
+                                    const chart = ctx.chart;
+                                    const area = chart.chartArea;
+                                    if (!area) return openStart;
+                                    const g = chart.ctx.createLinearGradient(area.left, 0, area.right, 0);
+                                    g.addColorStop(0, openStart);
+                                    g.addColorStop(1, openEnd);
+                                    return g;
+                                },
+                                borderColor: openEnd,
+                                borderWidth: 1,
+                                borderRadius: 8,
+                                maxBarThickness: 18,
+                                barPercentage: 0.64,
+                                categoryPercentage: 0.74
+                            },
+                            {
+                                label: 'Close',
+                                data: closeData,
+                                backgroundColor: (ctx) => {
+                                    const chart = ctx.chart;
+                                    const area = chart.chartArea;
+                                    if (!area) return closeStart;
+                                    const g = chart.ctx.createLinearGradient(area.left, 0, area.right, 0);
+                                    g.addColorStop(0, closeStart);
+                                    g.addColorStop(1, closeEnd);
+                                    return g;
+                                },
+                                borderColor: closeEnd,
+                                borderWidth: 1,
+                                borderRadius: 8,
+                                maxBarThickness: 18,
+                                barPercentage: 0.64,
+                                categoryPercentage: 0.74
+                            }
+                        ]
+                    },
+                    options: {
+                        ...opts,
+                        indexAxis: 'y',
+                        interaction: { mode: 'index', intersect: false },
+                        scales: {
+                            x: { beginAtZero: true, ticks: { precision: 0, color: '#0b0f19' }, grid: { color: 'rgba(15,23,42,.12)' } },
+                            y: { ticks: { color: '#0b0f19', font: { size: 11, weight: '700' } }, grid: { display: false } }
+                        }
+                    }
+                });
+            };
+
+            buildOpenCloseHorizontal(
+                'hsDeptCompany',
+                deptCompanyPerf,
+                (x) => `${pick(x, 'label', 'Label') || '(N/A)'} | ${pick(x, 'company', 'Company') || '(N/A)'}`,
+                (x) => pick(x, 'open', 'Open'),
+                (x) => pick(x, 'close', 'Close'),
+                { openStart: '#ef4444', openEnd: '#f97316', closeStart: '#10b981', closeEnd: '#0ea5e9' }
+            );
+
+            buildOpenCloseHorizontal(
+                'hsLocationOpenClose',
+                lokasiStatus,
+                (x) => pick(x, 'label', 'Label'),
+                (x) => pick(x, 'open', 'Open'),
+                (x) => pick(x, 'close', 'Close'),
+                { openStart: '#dc2626', openEnd: '#f97316', closeStart: '#14b8a6', closeEnd: '#2563eb' }
+            );
+
+            buildOpenCloseHorizontal(
+                'hsHazardTypeStatus',
+                hazardTypeStatus,
+                (x) => pick(x, 'label', 'Label'),
+                (x) => pick(x, 'open', 'Open'),
+                (x) => pick(x, 'close', 'Close'),
+                { openStart: '#b91c1c', openEnd: '#f59e0b', closeStart: '#06b6d4', closeEnd: '#0284c7' }
+            );
+
+            buildOpenCloseHorizontal(
+                'hsHazardSubtypeStatus',
+                hazardSubtypeStatus,
+                (x) => pick(x, 'label', 'Label'),
+                (x) => pick(x, 'open', 'Open'),
+                (x) => pick(x, 'close', 'Close'),
+                { openStart: '#ea580c', openEnd: '#f43f5e', closeStart: '#22c55e', closeEnd: '#3b82f6' }
+            );
+
+            const hsTrendEl = document.getElementById('hsTrend');
+            if (hsTrendEl) new Chart(hsTrendEl, {
+                type: 'bar',
+                data: {
+                    labels: trendLabels,
+                    datasets: [
+                        { label: 'KTA', data: trendKta, backgroundColor: 'rgba(59,130,246,.78)', borderRadius: 7, maxBarThickness: 24 },
+                        { label: 'TTA', data: trendTta, backgroundColor: 'rgba(245,158,11,.85)', borderRadius: 7, maxBarThickness: 24 },
+                        { label: 'Total Hazard', data: trendKta.map((v,i)=>v + (trendTta[i] || 0)), type: 'line', borderColor: '#0f766e', backgroundColor: 'rgba(15,118,110,.12)', tension:.32, borderWidth: 2.2, pointRadius: 2 }
+                    ]
+                },
+                options: {
+                    ...opts,
+                    interaction: { mode: 'index', intersect: false },
+                    scales: {
+                        x: { ticks: { color: '#0b0f19', maxRotation: 0, minRotation: 0 }, grid: { color: 'rgba(15,23,42,.08)' } },
+                        y: { beginAtZero: true, ticks: { precision: 0, color: '#0b0f19' }, grid: { color: 'rgba(15,23,42,.12)' } }
+                    }
+                }
+            });
+
+            const statusLabel = status.map(x => String(pick(x, 'label', 'Label') ?? '(N/A)'));
+            const statusColor = statusLabel.map(x => {
+                const n = x.toLowerCase();
+                if (n === 'open') return '#ef4444';
+                if (n === 'close') return '#22c55e';
+                return '#94a3b8';
+            });
+            const hsStatusEl = document.getElementById('hsStatus');
+            if (hsStatusEl) new Chart(hsStatusEl, {
+                type: 'doughnut',
+                data: {
+                    labels: statusLabel,
+                    datasets: [{ data: status.map(x => Number(pick(x, 'value', 'Value') ?? 0)), backgroundColor: statusColor, borderWidth: 0 }]
+                },
+                options: { ...opts, cutout: '62%' }
+            });
+
+            const hsDeptEl = document.getElementById('hsDept');
+            if (hsDeptEl) new Chart(hsDeptEl, {
+                type: 'bar',
+                data: {
+                    labels: dept.map(x => {
+                        const label = String(pick(x, 'label', 'Label') ?? '(N/A)');
+                        return label.length > 18 ? `${label.slice(0, 18)}...` : label;
+                    }),
+                    datasets: [{ label: 'Jumlah Laporan', data: dept.map(x => Number(pick(x, 'value', 'Value') ?? 0)), backgroundColor: deptTop.map(x => x.colorHex || x.ColorHex || '#2563eb'), borderRadius: 7, maxBarThickness: 22 }]
+                },
+                options: {
+                    ...opts,
+                    indexAxis: 'y',
+                    scales: {
+                        x: { beginAtZero: true, ticks: { precision: 0, color: '#0b0f19' }, grid: { color: 'rgba(15,23,42,.12)' } },
+                        y: { ticks: { color: '#0b0f19', font: { size: 11, weight: '700' } }, grid: { display: false } }
+                    },
+                    plugins: {
+                        ...opts.plugins,
+                        tooltip: {
+                            callbacks: {
+                                afterLabel: (ctx) => {
+                                    const i = ctx.dataIndex;
+                                    const row = deptTop[i];
+                                    return row ? `Company dominan: ${row.companyDominan || row.CompanyDominan || '-'}` : '';
+                                }
+                            }
+                        }
+                    }
+                }
+            });
+
+            const hsLocEl = document.getElementById('hsLoc');
+            if (hsLocEl) new Chart(hsLocEl, {
+                type: 'bar',
+                data: {
+                    labels: locDetail.map(x => {
+                        const label = String(pick(x, 'lokasi', 'Lokasi') ?? '(N/A)');
+                        return label.length > 16 ? `${label.slice(0, 16)}...` : label;
+                    }),
+                    datasets: [{
+                        label: 'Open',
+                        data: locDetail.map(x => Number(pick(x, 'openCount', 'OpenCount') ?? 0)),
+                        backgroundColor: locDetail.map(x => pick(x, 'colorHex', 'ColorHex') || '#0ea5e9'),
+                        borderRadius: 7,
+                        maxBarThickness: 22
+                    }]
+                },
+                options: {
+                    ...opts,
+                    indexAxis: 'y',
+                    plugins: {
+                        ...opts.plugins,
+                        tooltip: {
+                            callbacks: {
+                                afterLabel: (ctx) => {
+                                    const row = locDetail[ctx.dataIndex];
+                                    return row ? `Company dominan: ${pick(row, 'companyDominan', 'CompanyDominan') || '-'}` : '';
+                                }
+                            }
+                        }
+                    },
+                    scales: {
+                        x: { beginAtZero: true, ticks: { precision: 0, color: '#0b0f19' }, grid: { color: 'rgba(15,23,42,.12)' } },
+                        y: { ticks: { color: '#0b0f19', font: { size: 11, weight: '700' } }, grid: { display: false } }
+                    }
+                }
+            });
+
+            const hsCompanyEl = document.getElementById('hsCompany');
+            if (hsCompanyEl) new Chart(hsCompanyEl, {
+                type: 'bar',
+                data: {
+                    labels: (companySummary || []).map(x => String(pick(x, 'company', 'Company') ?? '(N/A)')),
+                    datasets: [
+                        {
+                            label: 'Open',
+                            data: (companySummary || []).map(x => Number(pick(x, 'open', 'Open') ?? 0)),
+                            backgroundColor: (companySummary || []).map(x => {
+                                const n = String(pick(x, 'company', 'Company') || '').toUpperCase();
+                                if (n.includes('INDEXIM')) return '#f97316';
+                                if (n.includes('UNGGUL ABADI')) return '#ec4899';
+                                if (n.includes('UNGGUL DINAMIKA') || n.includes('UNGGUL')) return '#facc15';
+                                return pick(x, 'colorHex', 'ColorHex') || '#2563eb';
+                            }),
+                            borderRadius: 7,
+                            maxBarThickness: 22
+                        },
+                        {
+                            label: 'Close',
+                            data: (companySummary || []).map(x => Number(pick(x, 'close', 'Close') ?? 0)),
+                            backgroundColor: (companySummary || []).map(x => {
+                                const n = String(pick(x, 'company', 'Company') || '').toUpperCase();
+                                if (n.includes('INDEXIM')) return '#22c55e';
+                                if (n.includes('UNGGUL ABADI')) return '#f9a8d4';
+                                if (n.includes('UNGGUL DINAMIKA') || n.includes('UNGGUL')) return '#fde68a';
+                                return '#93c5fd';
+                            }),
+                            borderRadius: 7,
+                            maxBarThickness: 22
+                        }
+                    ]
+                },
+                options: {
+                    ...opts,
+                    interaction: { mode: 'index', intersect: false },
+                    scales: {
+                        x: { ticks: { color: '#0b0f19', maxRotation: 0, minRotation: 0 }, grid: { color: 'rgba(15,23,42,.08)' } },
+                        y: { beginAtZero: true, ticks: { precision: 0, color: '#0b0f19' }, grid: { color: 'rgba(15,23,42,.12)' } }
+                    }
+                }
+            });
+
+            const hsDangerAreaEl = document.getElementById('hsDangerArea');
+            if (hsDangerAreaEl) new Chart(hsDangerAreaEl, {
+                type: 'bar',
+                data: {
+                    labels: (areaDanger || []).map(x => String(pick(x, 'area', 'Area') ?? '(N/A)')),
+                    datasets: [
+                        { label: 'Skor Risiko', data: (areaDanger || []).map(x => Number(pick(x, 'riskScore', 'RiskScore') ?? 0)), backgroundColor: '#dc2626', borderRadius: 7, maxBarThickness: 22 },
+                        { label: 'High Risk Open', data: (areaDanger || []).map(x => Number(pick(x, 'highRiskOpen', 'HighRiskOpen') ?? 0)), backgroundColor: '#f59e0b', borderRadius: 7, maxBarThickness: 22 }
+                    ]
+                },
+                options: {
+                    ...opts,
+                    interaction: { mode: 'index', intersect: false },
+                    scales: {
+                        x: { ticks: { color: '#0b0f19', maxRotation: 0, minRotation: 0 }, grid: { color: 'rgba(15,23,42,.08)' } },
+                        y: { beginAtZero: true, ticks: { precision: 0, color: '#0b0f19' }, grid: { color: 'rgba(15,23,42,.12)' } }
+                    }
+                }
+            });
+        })();
+    </script>
+
+    @if (!string.IsNullOrWhiteSpace(ViewData["ComponentAnalysisJson"]?.ToString()))
+    {
+        <script>
+            function generateComponentAnalysisSummary(analysisData) {
+                try {
+                    let summaryHtml = '<strong>Ringkasan Analisis Komprehensif:</strong><br />';
+                    
+                    // Collect dari SEMUA components across all priorities
+                    if (analysisData.grouped_by_priority) {
+                        const priorityOrder = ['kritis', 'tinggi', 'menengah', 'rendah'];
+                        let componentsByPriority = {};
+                        let allComponents = [];
+                        
+                        // Collect all summaries from each priority level
+                        priorityOrder.forEach(priority => {
+                            const components = analysisData.grouped_by_priority[priority];
+                            if (components && components.length > 0) {
+                                componentsByPriority[priority] = components;
+                                components.forEach(comp => {
+                                    allComponents.push({
+                                        priority: priority,
+                                        title: comp.component_title,
+                                        summary: comp.summary,
+                                        key_numbers: comp.key_numbers || [],
+                                        type: comp.component_type
+                                    });
+                                });
+                            }
+                        });
+                        
+                        // Build comprehensive summary dari semua komponen
+                        if (allComponents.length > 0) {
+                            // Kategorisasi per priority untuk overview
+                            const priorityLabels = {
+                                'kritis': 'KRITIS',
+                                'tinggi': 'TINGGI',
+                                'menengah': 'MENENGAH',
+                                'rendah': 'RENDAH'
+                            };
+                            
+                            // Tambahkan overview per prioritas
+                            priorityOrder.forEach(priority => {
+                                const comps = componentsByPriority[priority];
+                                if (comps && comps.length > 0) {
+                                    const label = priorityLabels[priority];
+                                    summaryHtml += `<br /><strong>Komponen ${label} (${comps.length} item):</strong><br />`;
+                                    
+                                    // Ambil key insights dari setiap component di priority ini
+                                    comps.forEach((comp, idx) => {
+                                        summaryHtml += `${idx + 1}. <strong>${comp.component_title}:</strong> ${comp.summary}<br />`;
+                                    });
+                                }
+                            });
+                            
+                            // Tambahkan concluding statement
+                            const totalComponents = allComponents.length;
+                            const kritisCount = componentsByPriority['kritis']?.length || 0;
+                            const tinggiCount = componentsByPriority['tinggi']?.length || 0;
+                            
+                            summaryHtml += `<br /><strong>Kesimpulan:</strong><br />Analisis menyeluruh mencakup ${totalComponents} komponen dengan ${kritisCount} komponen kritis dan ${tinggiCount} komponen tinggi yang memerlukan perhatian segera.`;
+                        }
+                    }
+                    
+                    // Update summary div
+                    const summaryDiv = document.getElementById('componentAnalysisSummaryDiv');
+                    if (summaryDiv) {
+                        summaryDiv.innerHTML = summaryHtml;
+                    }
+                } catch (e) {
+                    console.error('Error generating summary:', e);
+                }
+            }
+            
+            document.addEventListener('DOMContentLoaded', function() {
+                try {
+                    const jsonStr = @Html.Raw("'" + ViewData["ComponentAnalysisJson"]?.ToString()?.Replace("'", "\\'") + "'");
+                    const analysisData = JSON.parse(jsonStr);
+                    
+                    // Generate comprehensive summary dari semua components
+                    generateComponentAnalysisSummary(analysisData);
+                    
+                    if (analysisData.grouped_by_priority) {
+                        // Buat container per priority dengan styling professional
+                        const container = document.createElement('div');
+                        container.style.marginTop = '40px';
+                        container.style.borderTop = '3px solid #2c3e50';
+                        container.style.paddingTop = '30px';
+                        container.style.fontFamily = "'Segoe UI', Tahoma, Geneva, Verdana, sans-serif";
+                        
+                        const mainTitle = document.createElement('h3');
+                        mainTitle.textContent = '📊 Analisis Detail Per-Komponen (Diurutkan Berdasarkan Prioritas)';
+                        mainTitle.style.marginBottom = '30px';
+                        mainTitle.style.fontWeight = '700';
+                        mainTitle.style.color = '#1a1a1a';
+                        mainTitle.style.fontSize = '20px';
+                        mainTitle.style.borderBottom = '2px solid #3498db';
+                        mainTitle.style.paddingBottom = '12px';
+                        container.appendChild(mainTitle);
+                        
+                        const priorityOrder = ['kritis', 'tinggi', 'menengah', 'rendah'];
+                        const priorityLabels = {
+                            'kritis': { 
+                                icon: '🔴', 
+                                label: 'PRIORITAS KRITIS', 
+                                color: '#e74c3c', 
+                                bgColor: '#fadbd8',
+                                borderColor: '#c0392b',
+                                lightBg: '#fdebd0'
+                            },
+                            'tinggi': { 
+                                icon: '🟠', 
+                                label: 'PRIORITAS TINGGI', 
+                                color: '#e67e22', 
+                                bgColor: '#fad7a0',
+                                borderColor: '#d68910',
+                                lightBg: '#fef5e7'
+                            },
+                            'menengah': { 
+                                icon: '🟡', 
+                                label: 'PRIORITAS MENENGAH', 
+                                color: '#f39c12', 
+                                bgColor: '#fcf3cf',
+                                borderColor: '#d4af37',
+                                lightBg: '#fef9e7'
+                            },
+                            'rendah': { 
+                                icon: '🟢', 
+                                label: 'PRIORITAS RENDAH', 
+                                color: '#27ae60', 
+                                bgColor: '#d5f4e6',
+                                borderColor: '#1e8449',
+                                lightBg: '#eafaf1'
+                            }
+                        };
+
+                        priorityOrder.forEach(priority => {
+                            const components = analysisData.grouped_by_priority[priority];
+                            if (!components || components.length === 0) return;
+                            
+                            // Section header dengan styling professional
+                            const section = document.createElement('div');
+                            section.style.marginBottom = '35px';
+                            
+                            const sectionHeader = document.createElement('div');
+                            sectionHeader.style.backgroundColor = priorityLabels[priority].bgColor;
+                            sectionHeader.style.borderLeft = `6px solid ${priorityLabels[priority].color}`;
+                            sectionHeader.style.borderRadius = '6px 6px 0 0';
+                            sectionHeader.style.padding = '16px 20px';
+                            sectionHeader.style.marginBottom = '0';
+                            
+                            const sectionTitle = document.createElement('h4');
+                            sectionTitle.textContent = priorityLabels[priority].icon + ' ' + priorityLabels[priority].label + ` (${components.length} item)`;
+                            sectionTitle.style.margin = '0';
+                            sectionTitle.style.fontSize = '16px';
+                            sectionTitle.style.fontWeight = '700';
+                            sectionTitle.style.color = priorityLabels[priority].color;
+                            sectionHeader.appendChild(sectionTitle);
+                            section.appendChild(sectionHeader);
+                            
+                            // Grid untuk components
+                            const grid = document.createElement('div');
+                            grid.style.display = 'grid';
+                            grid.style.gridTemplateColumns = 'repeat(auto-fit, minmax(350px, 1fr))';
+                            grid.style.gap = '18px';
+                            grid.style.padding = '20px';
+                            grid.style.backgroundColor = priorityLabels[priority].lightBg;
+                            grid.style.borderRadius = '0 0 6px 6px';
+                            
+                            components.forEach((comp, idx) => {
+                                const card = document.createElement('div');
+                                card.style.border = `2px solid ${priorityLabels[priority].borderColor}`;
+                                card.style.borderRadius = '8px';
+                                card.style.padding = '18px';
+                                card.style.backgroundColor = '#ffffff';
+                                card.style.boxShadow = '0 2px 8px rgba(0,0,0,0.08)';
+                                card.style.transition = 'all 0.3s ease';
+                                card.onmouseenter = () => {
+                                    card.style.boxShadow = '0 4px 16px rgba(0,0,0,0.15)';
+                                    card.style.transform = 'translateY(-2px)';
+                                };
+                                card.onmouseleave = () => {
+                                    card.style.boxShadow = '0 2px 8px rgba(0,0,0,0.08)';
+                                    card.style.transform = 'translateY(0)';
+                                };
+                                
+                                // Card header dengan title
+                                const cardHeader = document.createElement('div');
+                                cardHeader.style.marginBottom = '14px';
+                                cardHeader.style.paddingBottom = '12px';
+                                cardHeader.style.borderBottom = `3px solid ${priorityLabels[priority].color}`;
+                                
+                                const titleRow = document.createElement('div');
+                                titleRow.style.display = 'flex';
+                                titleRow.style.justifyContent = 'space-between';
+                                titleRow.style.alignItems = 'flex-start';
+                                titleRow.style.gap = '8px';
+                                
+                                const titleSpan = document.createElement('h5');
+                                titleSpan.style.margin = '0';
+                                titleSpan.style.fontSize = '15px';
+                                titleSpan.style.fontWeight = '700';
+                                titleSpan.style.color = '#1a1a1a';
+                                titleSpan.style.flex = '1';
+                                titleSpan.textContent = comp.component_title;
+                                titleRow.appendChild(titleSpan);
+                                
+                                const typeSpan = document.createElement('span');
+                                typeSpan.style.fontSize = '11px';
+                                typeSpan.style.color = '#666';
+                                typeSpan.style.backgroundColor = '#f0f0f0';
+                                typeSpan.style.padding = '4px 8px';
+                                typeSpan.style.borderRadius = '3px';
+                                typeSpan.style.fontStyle = 'italic';
+                                typeSpan.style.whiteSpace = 'nowrap';
+                                typeSpan.textContent = `[${comp.component_type}]`;
+                                titleRow.appendChild(typeSpan);
+                                
+                                cardHeader.appendChild(titleRow);
+                                card.appendChild(cardHeader);
+                                
+                                // Key numbers dengan styling lebih baik
+                                if (comp.key_numbers && comp.key_numbers.length > 0) {
+                                    const keysDiv = document.createElement('div');
+                                    keysDiv.style.marginBottom = '14px';
+                                    keysDiv.style.padding = '12px';
+                                    keysDiv.style.backgroundColor = priorityLabels[priority].lightBg;
+                                    keysDiv.style.borderRadius = '6px';
+                                    keysDiv.style.borderLeft = `4px solid ${priorityLabels[priority].color}`;
+                                    keysDiv.style.fontSize = '12px';
+                                    
+                                    const keysList = document.createElement('div');
+                                    keysList.style.display = 'grid';
+                                    keysList.style.gridTemplateColumns = comp.key_numbers.length > 2 ? 'repeat(2, 1fr)' : '1fr';
+                                    keysList.style.gap = '8px';
+                                    
+                                    comp.key_numbers.forEach(k => {
+                                        const keyItem = document.createElement('div');
+                                        keyItem.style.color = '#333';
+                                        keyItem.style.fontWeight = '600';
+                                        keyItem.style.padding = '4px 0';
+                                        keyItem.innerHTML = `<span style="color: ${priorityLabels[priority].color}; font-size: 13px;">➜</span> ${k}`;
+                                        keysList.appendChild(keyItem);
+                                    });
+                                    
+                                    keysDiv.appendChild(keysList);
+                                    card.appendChild(keysDiv);
+                                }
+                                
+                                // Summary section dengan better formatting
+                                const summaryDiv = document.createElement('div');
+                                summaryDiv.style.marginBottom = '14px';
+                                summaryDiv.style.paddingBottom = '14px';
+                                summaryDiv.style.borderBottom = '1px solid #e0e0e0';
+                                
+                                const summaryLabel = document.createElement('div');
+                                summaryLabel.style.fontSize = '12px';
+                                summaryLabel.style.fontWeight = '700';
+                                summaryLabel.style.color = '#555';
+                                summaryLabel.style.marginBottom = '6px';
+                                summaryLabel.style.display = 'flex';
+                                summaryLabel.style.alignItems = 'center';
+                                summaryLabel.style.gap = '6px';
+                                summaryLabel.innerHTML = '<span style="font-size: 14px;">📋</span> Ringkasan';
+                                summaryDiv.appendChild(summaryLabel);
+                                
+                                const summaryText = document.createElement('p');
+                                summaryText.style.margin = '0';
+                                summaryText.style.fontSize = '13px';
+                                summaryText.style.lineHeight = '1.7';
+                                summaryText.style.color = '#333';
+                                summaryText.style.fontWeight = '400';
+                                summaryText.textContent = comp.summary;
+                                summaryDiv.appendChild(summaryText);
+                                card.appendChild(summaryDiv);
+                                
+                                // Risk interpretation dengan better styling
+                                const interpDiv = document.createElement('div');
+                                interpDiv.style.marginBottom = '14px';
+                                interpDiv.style.paddingBottom = '14px';
+                                interpDiv.style.borderBottom = '1px solid #e0e0e0';
+                                
+                                const interpLabel = document.createElement('div');
+                                interpLabel.style.fontSize = '12px';
+                                interpLabel.style.fontWeight = '700';
+                                interpLabel.style.color = priorityLabels[priority].color;
+                                interpLabel.style.marginBottom = '6px';
+                                interpLabel.style.display = 'flex';
+                                interpLabel.style.alignItems = 'center';
+                                interpLabel.style.gap = '6px';
+                                interpLabel.innerHTML = '<span style="font-size: 14px;">🔍</span> Interpretasi (Konteks Keselamatan)';
+                                interpDiv.appendChild(interpLabel);
+                                
+                                const interpText = document.createElement('p');
+                                interpText.style.margin = '0';
+                                interpText.style.fontSize = '13px';
+                                interpText.style.lineHeight = '1.7';
+                                interpText.style.color = '#555';
+                                interpText.style.fontWeight = '400';
+                                interpText.textContent = comp.risk_interpretation;
+                                interpDiv.appendChild(interpText);
+                                card.appendChild(interpDiv);
+                                
+                                // Recommended action section dengan box khusus
+                                const actionDiv = document.createElement('div');
+                                actionDiv.style.padding = '14px';
+                                actionDiv.style.backgroundColor = '#ecf0f1';
+                                actionDiv.style.borderRadius = '6px';
+                                actionDiv.style.borderLeft = `4px solid ${priorityLabels[priority].color}`;
+                                
+                                const actionLabel = document.createElement('div');
+                                actionLabel.style.fontSize = '12px';
+                                actionLabel.style.fontWeight = '700';
+                                actionLabel.style.color = priorityLabels[priority].color;
+                                actionLabel.style.marginBottom = '8px';
+                                actionLabel.style.display = 'flex';
+                                actionLabel.style.alignItems = 'center';
+                                actionLabel.style.gap = '6px';
+                                actionLabel.innerHTML = '<span style="font-size: 14px;">✅</span> Tindakan Rekomendasi';
+                                actionDiv.appendChild(actionLabel);
+                                
+                                const actionText = document.createElement('p');
+                                actionText.style.margin = '0';
+                                actionText.style.fontSize = '13px';
+                                actionText.style.lineHeight = '1.7';
+                                actionText.style.color = '#2c3e50';
+                                actionText.style.fontWeight = '500';
+                                actionText.style.whiteSpace = 'pre-wrap';
+                                actionText.style.wordWrap = 'break-word';
+                                
+                                // Format action text dengan line breaks
+                                const actionLines = comp.recommended_action.split('(').map((line, i) => {
+                                    if (i === 0) return line;
+                                    return '(' + line;
+                                }).join('\n');
+                                actionText.textContent = actionLines;
+                                actionDiv.appendChild(actionText);
+                                card.appendChild(actionDiv);
+                                
+                                grid.appendChild(card);
+                            });
+                            
+                            section.appendChild(grid);
+                            container.appendChild(section);
+                        });
+                        
+                        // Append to page
+                        const pageContent = document.querySelector('.hs-wrap') || document.body;
+                        pageContent.appendChild(container);
+                    }
+                } catch (e) {
+                    console.error('Error parsing component analysis:', e);
+                }
+            });
+        </script>
+    }
+}
+
+

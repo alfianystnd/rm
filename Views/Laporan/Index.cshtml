@@ -1,0 +1,229 @@
+@model RM.Models.LaporanIndexViewModel
+@{
+    ViewData["Title"] = "Daftar Laporan";
+}
+
+@* ── Page hero ─────────────────────────────── *@
+<div class="rm-hero mb-4">
+    <div class="d-sm-flex align-items-center justify-content-between">
+        <div>
+            <span class="rm-badge">Report Management</span>
+            <h1 class="h3 mb-1 mt-2 text-white">Daftar Laporan</h1>
+            <p class="mb-0 text-white-50">Kelola, cari, dan pantau status seluruh laporan operasional.</p>
+        </div>
+        <a asp-controller="Laporan" asp-action="Create"
+           class="d-none d-sm-inline-block btn btn-sm rm-btn-premium mt-3 mt-sm-0">
+            <i class="fas fa-plus-circle mr-1"></i> Tambah Laporan
+        </a>
+    </div>
+</div>
+
+@* ── Alert setelah upload ────────────────────── *@
+@if (TempData["SuccessMessage"] != null)
+{
+    <div class="alert rm-alert-success d-flex align-items-center mb-4" role="alert">
+        <i class="fas fa-circle-check mr-2"></i>
+        <span>@Html.Raw(TempData["SuccessMessage"])</span>
+        <button type="button" class="close ml-auto" data-dismiss="alert">
+            <span>&times;</span>
+        </button>
+    </div>
+}
+
+@* ── Stats mini bar ───────────────────────────── *@
+<div class="row mb-4">
+    <div class="col-6 col-md-3 mb-3">
+        <div class="card rm-stat-card shadow-sm h-100 py-2">
+            <div class="card-body">
+                <div class="row no-gutters align-items-center">
+                    <div class="col mr-2">
+                        <div class="text-xs font-weight-bold text-uppercase mb-1 rm-stat-label">Total</div>
+                        <div class="h4 mb-0 font-weight-bold text-gray-900">@Model.TotalLaporan</div>
+                    </div>
+                    <div class="col-auto">
+                        <span class="rm-stat-icon-badge"><i class="fas fa-file-alt rm-stat-icon"></i></span>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+    <div class="col-6 col-md-3 mb-3">
+        <div class="card rm-stat-card shadow-sm h-100 py-2">
+            <div class="card-body">
+                <div class="row no-gutters align-items-center">
+                    <div class="col mr-2">
+                        <div class="text-xs font-weight-bold text-uppercase mb-1 rm-stat-label">Disetujui</div>
+                        <div class="h4 mb-0 font-weight-bold text-gray-900">@Model.TotalDisetujui</div>
+                    </div>
+                    <div class="col-auto">
+                        <span class="rm-stat-icon-badge"><i class="fas fa-circle-check rm-stat-icon"></i></span>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+    <div class="col-6 col-md-3 mb-3">
+        <div class="card rm-stat-card shadow-sm h-100 py-2">
+            <div class="card-body">
+                <div class="row no-gutters align-items-center">
+                    <div class="col mr-2">
+                        <div class="text-xs font-weight-bold text-uppercase mb-1 rm-stat-label">Review</div>
+                        <div class="h4 mb-0 font-weight-bold text-gray-900">@Model.TotalMenunggu</div>
+                    </div>
+                    <div class="col-auto">
+                        <span class="rm-stat-icon-badge"><i class="fas fa-clock rm-stat-icon"></i></span>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+    <div class="col-6 col-md-3 mb-3">
+        <div class="card rm-stat-card shadow-sm h-100 py-2">
+            <div class="card-body">
+                <div class="row no-gutters align-items-center">
+                    <div class="col mr-2">
+                        <div class="text-xs font-weight-bold text-uppercase mb-1 rm-stat-label">Revisi</div>
+                        <div class="h4 mb-0 font-weight-bold text-gray-900">@Model.TotalRevisi</div>
+                    </div>
+                    <div class="col-auto">
+                        <span class="rm-stat-icon-badge"><i class="fas fa-pen-to-square rm-stat-icon"></i></span>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+@* ── Filter & search ─────────────────────────── *@
+<div class="card rm-panel shadow mb-4">
+    <div class="card-body py-3">
+        <form method="get" asp-controller="Laporan" asp-action="Index" class="rm-filter-bar">
+            <div class="row align-items-center">
+                <div class="col-md-5 mb-2 mb-md-0">
+                    <div class="rm-search-wrap">
+                        <i class="fas fa-search rm-search-icon"></i>
+                        <input type="text" name="keyword" value="@Model.Keyword"
+                               class="form-control rm-search-input"
+                               placeholder="Cari nomor atau judul laporan…" />
+                    </div>
+                </div>
+                <div class="col-md-3 mb-2 mb-md-0">
+                    <select name="filterStatus" class="form-control rm-select">
+                        <option value="">Semua Status</option>
+                        @foreach (var s in Enum.GetNames(typeof(RM.Models.StatusLaporan)))
+                        {
+                            <option value="@s" selected="@(Model.FilterStatus == s ? "selected" : null)">@s</option>
+                        }
+                    </select>
+                </div>
+                <div class="col-md-2 mb-2 mb-md-0">
+                    <select name="filterKategori" class="form-control rm-select">
+                        <option value="">Semua Kategori</option>
+                        @foreach (var k in Enum.GetNames(typeof(RM.Models.KategoriLaporan)))
+                        {
+                            <option value="@k" selected="@(Model.FilterKategori == k ? "selected" : null)">@k</option>
+                        }
+                    </select>
+                </div>
+                <div class="col-md-2">
+                    <button type="submit" class="btn rm-btn-filter btn-block">
+                        <i class="fas fa-filter mr-1"></i> Filter
+                    </button>
+                </div>
+            </div>
+        </form>
+    </div>
+</div>
+
+@* ── Data table ─────────────────────────────── *@
+<div class="card rm-panel shadow mb-4">
+    <div class="card-header py-3 d-flex align-items-center justify-content-between">
+        <div class="d-flex align-items-center">
+            <span class="rm-page-icon-wrap mr-2"><i class="fas fa-table"></i></span>
+            <h6 class="m-0 font-weight-bold">Rekap Laporan</h6>
+        </div>
+        <span class="rm-count-badge">@Model.DataLaporan.Count() data</span>
+    </div>
+    <div class="card-body p-0">
+        @if (!Model.DataLaporan.Any())
+        {
+            <div class="rm-empty-state">
+                <i class="fas fa-folder-open fa-3x mb-3"></i>
+                <p class="mb-0">Tidak ada laporan yang cocok dengan filter.</p>
+            </div>
+        }
+        else
+        {
+            <div class="table-responsive">
+                <table class="table rm-table mb-0">
+                    <thead>
+                        <tr>
+                            <th>No. Laporan</th>
+                            <th>Judul</th>
+                            <th>Kategori</th>
+                            <th>Departemen</th>
+                            <th>Tanggal</th>
+                            <th>Status</th>
+                            <th class="text-center">Aksi</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @foreach (var item in Model.DataLaporan)
+                        {
+                            <tr>
+                                <td class="font-weight-bold rm-nomor">@item.NomorLaporan</td>
+                                <td>
+                                    <div class="rm-judul-cell">
+                                        <span class="rm-judul-text">@item.Judul</span>
+                                        @if (item.NamaFile != null)
+                                        {
+                                            <i class="fas fa-paperclip rm-attach-icon" title="Ada file terlampir"></i>
+                                        }
+                                    </div>
+                                </td>
+                                <td>
+                                    <span class="rm-pill rm-pill-kategori">@item.Kategori</span>
+                                </td>
+                                <td class="text-muted small">@item.Departemen</td>
+                                <td class="text-muted small">@item.TanggalBuat.ToString("dd MMM yyyy")</td>
+                                <td>
+                                    <span class="rm-status @GetStatusClass(item.Status)">
+                                        <i class="@GetStatusIcon(item.Status) mr-1"></i>@item.Status
+                                    </span>
+                                </td>
+                                <td class="text-center">
+                                    <a asp-controller="Laporan" asp-action="Detail" asp-route-id="@item.Id"
+                                       class="btn btn-sm rm-btn-action" title="Lihat Detail">
+                                        <i class="fas fa-eye"></i>
+                                    </a>
+                                </td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        }
+    </div>
+</div>
+
+@functions {
+    string GetStatusClass(RM.Models.StatusLaporan s) => s switch
+    {
+        RM.Models.StatusLaporan.Disetujui      => "rm-status-approve",
+        RM.Models.StatusLaporan.Revisi         => "rm-status-revisi",
+        RM.Models.StatusLaporan.Ditolak        => "rm-status-tolak",
+        RM.Models.StatusLaporan.ReviewBerlangsung or
+        RM.Models.StatusLaporan.Diajukan       => "rm-status-review",
+        _                                      => "rm-status-draft",
+    };
+
+    string GetStatusIcon(RM.Models.StatusLaporan s) => s switch
+    {
+        RM.Models.StatusLaporan.Disetujui      => "fas fa-circle-check",
+        RM.Models.StatusLaporan.Revisi         => "fas fa-pen-to-square",
+        RM.Models.StatusLaporan.Ditolak        => "fas fa-circle-xmark",
+        RM.Models.StatusLaporan.ReviewBerlangsung or
+        RM.Models.StatusLaporan.Diajukan       => "fas fa-clock",
+        _                                      => "fas fa-circle-dot",
+    };
+}

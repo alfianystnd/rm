@@ -1,0 +1,144 @@
+@model RM.Models.LaporanDetailViewModel
+@{
+    ViewData["Title"] = "Detail Laporan";
+    var l = Model.Laporan;
+}
+
+@* ── Hero ─────────────────────────────────── *@
+<div class="rm-hero mb-4">
+    <div class="d-sm-flex align-items-center justify-content-between">
+        <div>
+            <span class="rm-badge">Detail Laporan</span>
+            <h1 class="h3 mb-1 mt-2 text-white">@l.Judul</h1>
+            <p class="mb-0 text-white-50">@l.NomorLaporan &mdash; @l.Departemen</p>
+        </div>
+        <a asp-controller="Laporan" asp-action="Index"
+           class="d-none d-sm-inline-block btn btn-sm rm-btn-premium mt-3 mt-sm-0">
+            <i class="fas fa-arrow-left mr-1"></i> Kembali
+        </a>
+    </div>
+</div>
+
+<div class="row">
+    @* ── Detail info card ──────────────────── *@
+    <div class="col-lg-7 mb-4">
+        <div class="card rm-panel shadow h-100">
+            <div class="card-header py-3 d-flex align-items-center">
+                <span class="rm-page-icon-wrap mr-2"><i class="fas fa-file-lines"></i></span>
+                <h6 class="m-0 font-weight-bold">Informasi Laporan</h6>
+            </div>
+            <div class="card-body">
+                <dl class="rm-detail-grid">
+                    <div class="rm-detail-row">
+                        <dt><i class="fas fa-hashtag rm-detail-icon"></i>Nomor Laporan</dt>
+                        <dd class="font-weight-bold">@l.NomorLaporan</dd>
+                    </div>
+                    <div class="rm-detail-row">
+                        <dt><i class="fas fa-heading rm-detail-icon"></i>Judul</dt>
+                        <dd>@l.Judul</dd>
+                    </div>
+                    <div class="rm-detail-row">
+                        <dt><i class="fas fa-tag rm-detail-icon"></i>Kategori</dt>
+                        <dd><span class="rm-pill rm-pill-kategori">@l.Kategori</span></dd>
+                    </div>
+                    <div class="rm-detail-row">
+                        <dt><i class="fas fa-building rm-detail-icon"></i>Departemen</dt>
+                        <dd>@l.Departemen</dd>
+                    </div>
+                    <div class="rm-detail-row">
+                        <dt><i class="fas fa-user rm-detail-icon"></i>Pembuat</dt>
+                        <dd>@l.Pembuat</dd>
+                    </div>
+                    <div class="rm-detail-row">
+                        <dt><i class="fas fa-calendar rm-detail-icon"></i>Tanggal Buat</dt>
+                        <dd>@l.TanggalBuat.ToString("dd MMMM yyyy, HH:mm")</dd>
+                    </div>
+                    @if (l.TanggalDisetujui.HasValue)
+                    {
+                        <div class="rm-detail-row">
+                            <dt><i class="fas fa-calendar-check rm-detail-icon"></i>Disetujui</dt>
+                            <dd class="text-success font-weight-bold">@l.TanggalDisetujui.Value.ToString("dd MMMM yyyy")</dd>
+                        </div>
+                    }
+                    <div class="rm-detail-row">
+                        <dt><i class="fas fa-circle-half-stroke rm-detail-icon"></i>Status</dt>
+                        <dd>
+                            <span class="rm-status @GetStatusClass(l.Status)">
+                                <i class="@GetStatusIcon(l.Status) mr-1"></i>@l.Status
+                            </span>
+                        </dd>
+                    </div>
+                    @if (!string.IsNullOrEmpty(l.CatatanReviewer))
+                    {
+                        <div class="rm-detail-row rm-detail-fullrow">
+                            <dt><i class="fas fa-comment-dots rm-detail-icon"></i>Catatan Reviewer</dt>
+                            <dd class="rm-catatan-box">@l.CatatanReviewer</dd>
+                        </div>
+                    }
+                </dl>
+
+                @if (l.NamaFile != null)
+                {
+                    <div class="rm-file-preview-row mt-3">
+                        <i class="fas fa-file-pdf rm-file-preview-icon"></i>
+                        <div>
+                            <p class="mb-0 font-weight-bold small">@l.NamaFile</p>
+                            <p class="mb-0 text-muted" style="font-size:0.78rem">File terlampir</p>
+                        </div>
+                        <a href="#" class="btn btn-sm rm-btn-action ml-auto">
+                            <i class="fas fa-download"></i>
+                        </a>
+                    </div>
+                }
+            </div>
+        </div>
+    </div>
+
+    @* ── Timeline riwayat ──────────────────── *@
+    <div class="col-lg-5 mb-4">
+        <div class="card rm-panel shadow h-100">
+            <div class="card-header py-3 d-flex align-items-center">
+                <span class="rm-page-icon-wrap mr-2"><i class="fas fa-timeline"></i></span>
+                <h6 class="m-0 font-weight-bold">Riwayat Aktivitas</h6>
+            </div>
+            <div class="card-body">
+                <ul class="rm-timeline">
+                    @foreach (var r in Model.Riwayat)
+                    {
+                        <li class="rm-timeline-item">
+                            <div class="rm-timeline-dot"></div>
+                            <div class="rm-timeline-content">
+                                <p class="rm-timeline-action">@r.Aksi</p>
+                                <p class="rm-timeline-by">@r.Pelaku &mdash; @r.Waktu.ToString("dd MMM yyyy, HH:mm")</p>
+                                @if (!string.IsNullOrEmpty(r.Catatan))
+                                {
+                                    <p class="rm-timeline-note">@r.Catatan</p>
+                                }
+                            </div>
+                        </li>
+                    }
+                </ul>
+            </div>
+        </div>
+    </div>
+</div>
+
+@functions {
+    string GetStatusClass(RM.Models.StatusLaporan s) => s switch
+    {
+        RM.Models.StatusLaporan.Disetujui                                    => "rm-status-approve",
+        RM.Models.StatusLaporan.Revisi                                       => "rm-status-revisi",
+        RM.Models.StatusLaporan.Ditolak                                      => "rm-status-tolak",
+        RM.Models.StatusLaporan.ReviewBerlangsung or RM.Models.StatusLaporan.Diajukan => "rm-status-review",
+        _                                                                    => "rm-status-draft",
+    };
+
+    string GetStatusIcon(RM.Models.StatusLaporan s) => s switch
+    {
+        RM.Models.StatusLaporan.Disetujui                                    => "fas fa-circle-check",
+        RM.Models.StatusLaporan.Revisi                                       => "fas fa-pen-to-square",
+        RM.Models.StatusLaporan.Ditolak                                      => "fas fa-circle-xmark",
+        RM.Models.StatusLaporan.ReviewBerlangsung or RM.Models.StatusLaporan.Diajukan => "fas fa-clock",
+        _                                                                    => "fas fa-circle-dot",
+    };
+}

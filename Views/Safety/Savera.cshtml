@@ -1,0 +1,300 @@
+@model RM.Models.SaveraAnalyticsViewModel
+@using System.Text.Json
+@{
+    ViewData["Title"] = "Savera Analitik";
+}
+
+<style>
+    .sv-shell { display: grid; gap: 14px; }
+    .sv-filter {
+        background: #fff;
+        border: 1px solid #dce6f3;
+        border-radius: 16px;
+        padding: 14px;
+        box-shadow: 0 10px 28px rgba(15, 23, 42, .06);
+    }
+    .sv-head {
+        background: linear-gradient(130deg, #082f49, #0f766e);
+        color: #f8fafc;
+        border-radius: 16px;
+        padding: 18px;
+        box-shadow: 0 14px 34px rgba(8, 47, 73, .28);
+    }
+    .sv-head h3 { margin: 0; font-weight: 800; }
+    .sv-head p { margin: 4px 0 0; opacity: .9; }
+    .sv-kpis {
+        display: grid;
+        grid-template-columns: repeat(5, minmax(0, 1fr));
+        gap: 10px;
+    }
+    .sv-kpi {
+        background: #fff;
+        border: 1px solid #dce6f3;
+        border-radius: 14px;
+        padding: 12px;
+    }
+    .sv-kpi .label { font-size: 11px; text-transform: uppercase; letter-spacing: .06em; color: #64748b; }
+    .sv-kpi .value { font-size: 23px; font-weight: 800; color: #0f172a; line-height: 1.15; }
+    .sv-kpi .sub { font-size: 12px; color: #64748b; }
+    .sv-grid {
+        display: grid;
+        grid-template-columns: 1.25fr 1fr;
+        gap: 12px;
+    }
+    .sv-card {
+        background: #fff;
+        border: 1px solid #dce6f3;
+        border-radius: 16px;
+        box-shadow: 0 10px 28px rgba(15, 23, 42, .05);
+        overflow: hidden;
+    }
+    .sv-card-head { padding: 12px 14px; border-bottom: 1px solid #e6eef8; }
+    .sv-card-head h5 { margin: 0; font-size: 15px; font-weight: 700; color: #0f172a; }
+    .sv-card-head p { margin: 2px 0 0; font-size: 12px; color: #64748b; }
+    .sv-card-body { padding: 12px; }
+    .sv-table-wrap { max-height: 420px; overflow: auto; }
+    .sv-chip-red { background: #fee2e2; color: #991b1b; border-radius: 999px; padding: 2px 8px; font-size: 11px; font-weight: 700; }
+    .sv-chip-green { background: #dcfce7; color: #166534; border-radius: 999px; padding: 2px 8px; font-size: 11px; font-weight: 700; }
+    @@media (max-width: 1400px) { .sv-kpis { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
+    @@media (max-width: 992px) {
+        .sv-kpis { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+        .sv-grid { grid-template-columns: 1fr; }
+    }
+</style>
+
+<div class="sv-shell">
+    <div class="sv-head">
+        <h3><i class="fas fa-bed mr-2"></i>Savera Analitik</h3>
+        <p>Analitik kualitas tidur operasional berdasarkan <code>public.sleep_data_summaries</code>.</p>
+        <div class="mt-2 small">Periode: @Model.StartDate.ToString("dd MMM yyyy") - @Model.EndDate.ToString("dd MMM yyyy")</div>
+    </div>
+
+    <form method="get" asp-controller="Safety" asp-action="Savera" class="sv-filter">
+        <div class="form-row">
+            <div class="col-md-3 mb-2">
+                <label class="small text-uppercase font-weight-bold text-muted">Dari</label>
+                <input type="date" class="form-control" name="startDate" value="@Model.StartDate.ToString("yyyy-MM-dd")" />
+            </div>
+            <div class="col-md-3 mb-2">
+                <label class="small text-uppercase font-weight-bold text-muted">Sampai</label>
+                <input type="date" class="form-control" name="endDate" value="@Model.EndDate.ToString("yyyy-MM-dd")" />
+            </div>
+            <div class="col-md-2 mb-2">
+                <label class="small text-uppercase font-weight-bold text-muted">Shift</label>
+                <select class="form-control" name="shift">
+                    <option value="">Semua Shift</option>
+                    @foreach (var item in Model.ShiftOptions)
+                    {
+                        <option value="@item" selected="@(Model.Shift == item ? "selected" : null)">@item</option>
+                    }
+                </select>
+            </div>
+            <div class="col-md-3 mb-2">
+                <label class="small text-uppercase font-weight-bold text-muted">Departemen</label>
+                <select class="form-control" name="depart">
+                    <option value="">Semua Departemen</option>
+                    @foreach (var item in Model.DepartOptions)
+                    {
+                        <option value="@item" selected="@(Model.Depart == item ? "selected" : null)">@item</option>
+                    }
+                </select>
+            </div>
+            <div class="col-md-1 d-flex align-items-end mb-2">
+                <button class="btn btn-primary btn-block" type="submit">Terapkan</button>
+            </div>
+        </div>
+        @if (Model.IsSimulation)
+        {
+            <div class="alert alert-warning mb-0 mt-2 py-2">
+                <strong>Mode Simulasi.</strong> @Model.ErrorMessage
+            </div>
+        }
+    </form>
+
+    <div class="sv-kpis">
+        <div class="sv-kpi"><div class="label">Total Data</div><div class="value">@Model.TotalRows.ToString("N0")</div><div class="sub">record tervalidasi</div></div>
+        <div class="sv-kpi"><div class="label">Avg/Hari</div><div class="value">@Model.AvgPerDay.ToString("N1")</div><div class="sub">rata-rata entri harian</div></div>
+        <div class="sv-kpi"><div class="label">Hari Terekam</div><div class="value">@Model.TotalDays.ToString("N0")</div><div class="sub">jumlah hari unik</div></div>
+        <div class="sv-kpi"><div class="label">Departemen</div><div class="value">@Model.TotalDepart.ToString("N0")</div><div class="sub">cakupan unit</div></div>
+        <div class="sv-kpi"><div class="label">Shift</div><div class="value">@Model.TotalShift.ToString("N0")</div><div class="sub">cakupan shift</div></div>
+        <div class="sv-kpi"><div class="label">Risiko Kurang Tidur</div><div class="value">@Model.LowSleepRate.ToString("N1")%</div><div class="sub">@Model.LowSleepCount.ToString("N0") kasus</div></div>
+        <div class="sv-kpi"><div class="label">Tidak Boleh Bekerja</div><div class="value text-danger">@Model.NotAllowedWorkCount.ToString("N0")</div><div class="sub">indikasi unfit kerja</div></div>
+        <div class="sv-kpi"><div class="label">Anomali</div><div class="value text-warning">@Model.AnomalyCount.ToString("N0")</div><div class="sub">anomali dari total data</div></div>
+        <div class="sv-kpi"><div class="label">Istirahat</div><div class="value text-info">@Model.RestCount.ToString("N0")</div><div class="sub">status rest/istirahat</div></div>
+        <div class="sv-kpi"><div class="label">Terlambat Upload</div><div class="value text-danger">@Model.LateUploadCount.ToString("N0")</div><div class="sub">indikasi telat input</div></div>
+        <div class="sv-kpi"><div class="label">Deskripsi NULL</div><div class="value">@Model.NullDescripCount.ToString("N0")</div><div class="sub">descrip kosong</div></div>
+    </div>
+
+    <div class="sv-grid">
+        <div class="sv-card">
+            <div class="sv-card-head"><h5>Tren Harian Data Tidur</h5><p>Pergerakan jumlah laporan per tanggal</p></div>
+            <div class="sv-card-body"><canvas id="svTrend" height="110"></canvas></div>
+        </div>
+        <div class="sv-card">
+            <div class="sv-card-head"><h5>Distribusi Sleep Category</h5><p>Komposisi kualitas tidur</p></div>
+            <div class="sv-card-body"><canvas id="svCategory" height="110"></canvas></div>
+        </div>
+    </div>
+
+    <div class="sv-grid">
+        <div class="sv-card">
+            <div class="sv-card-head"><h5>Top Departemen</h5><p>Volume data tertinggi</p></div>
+            <div class="sv-card-body"><canvas id="svDepart" height="130"></canvas></div>
+        </div>
+        <div class="sv-card">
+            <div class="sv-card-head"><h5>Distribusi Shift</h5><p>Porsi input per shift</p></div>
+            <div class="sv-card-body"><canvas id="svShift" height="130"></canvas></div>
+        </div>
+    </div>
+
+    <div class="sv-grid">
+        <div class="sv-card">
+            <div class="sv-card-head"><h5>Kategori Efektif Jam Tidur</h5><p>Klasifikasi durasi tidur</p></div>
+            <div class="sv-card-body"><canvas id="svDuration" height="120"></canvas></div>
+        </div>
+        <div class="sv-card">
+            <div class="sv-card-head"><h5>Tidak Boleh Bekerja per Shift</h5><p>Jumlah indikasi unfit di setiap shift</p></div>
+            <div class="sv-card-body"><canvas id="svNotAllowedShift" height="120"></canvas></div>
+        </div>
+    </div>
+
+    <div class="sv-grid">
+        <div class="sv-card">
+            <div class="sv-card-head"><h5>Distribusi Deskripsi</h5><p>Top deskripsi + NULL/KOSONG</p></div>
+            <div class="sv-card-body"><canvas id="svDescrip" height="120"></canvas></div>
+        </div>
+        <div class="sv-card">
+            <div class="sv-card-head"><h5>Statistik Shift</h5><p>Total, anomali, istirahat, telat upload</p></div>
+            <div class="sv-card-body sv-table-wrap">
+                <table class="table table-sm table-hover mb-0">
+                    <thead class="thead-light">
+                        <tr>
+                            <th>Shift</th><th>Total</th><th>Tdk Boleh Kerja</th><th>Anomali</th><th>Istirahat</th><th>Terlambat Upload</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @foreach (var row in Model.ShiftStats)
+                        {
+                            <tr>
+                                <td>@row.Shift</td>
+                                <td>@row.Total.ToString("N0")</td>
+                                <td class="text-danger font-weight-bold">@row.NotAllowed.ToString("N0")</td>
+                                <td class="text-warning font-weight-bold">@row.Anomaly.ToString("N0")</td>
+                                <td class="text-info font-weight-bold">@row.Rest.ToString("N0")</td>
+                                <td class="text-danger">@row.LateUpload.ToString("N0")</td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+
+    <div class="sv-grid">
+        <div class="sv-card">
+            <div class="sv-card-head"><h5>Data Terakhir (100)</h5><p>Snapshot terbaru sesuai filter</p></div>
+            <div class="sv-card-body sv-table-wrap">
+                <table class="table table-sm table-hover mb-0">
+                    <thead class="thead-light">
+                        <tr>
+                            <th>Tanggal</th><th>Shift</th><th>Departemen</th><th>Kategori Jam</th><th>Sleep Category</th><th>Descrip</th><th>Note Upload</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @foreach (var row in Model.LatestRows)
+                        {
+                            var isRisk = (row.SleepCategory ?? string.Empty).ToLower().Contains("kurang");
+                            <tr>
+                                <td>@(row.Date?.ToString("dd MMM yyyy") ?? "-")</td>
+                                <td>@(string.IsNullOrWhiteSpace(row.Shift) ? "-" : row.Shift)</td>
+                                <td>@(string.IsNullOrWhiteSpace(row.Depart) ? "-" : row.Depart)</td>
+                                <td>@(string.IsNullOrWhiteSpace(row.KategoriEffJamTidur) ? "-" : row.KategoriEffJamTidur)</td>
+                                <td>@if (isRisk) { <span class="sv-chip-red">@row.SleepCategory</span> } else { <span class="sv-chip-green">@row.SleepCategory</span> }</td>
+                                <td>@(string.IsNullOrWhiteSpace(row.Descrip) ? "(NULL/KOSONG)" : row.Descrip)</td>
+                                <td>@(string.IsNullOrWhiteSpace(row.NoteUpload) ? "(NULL/KOSONG)" : row.NoteUpload)</td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        </div>
+        <div class="sv-card">
+            <div class="sv-card-head"><h5>Ringkasan Analitik</h5><p>Indikator operasional yang diminta</p></div>
+            <div class="sv-card-body">
+                <ul class="mb-0 pl-3">
+                    <li>Tidak boleh bekerja: <strong>@Model.NotAllowedWorkCount.ToString("N0")</strong> orang/data.</li>
+                    <li>Anomali dari total data: <strong>@Model.AnomalyCount.ToString("N0")</strong> data.</li>
+                    <li>Status istirahat: <strong>@Model.RestCount.ToString("N0")</strong> data.</li>
+                    <li>Deskripsi NULL/KOSONG: <strong>@Model.NullDescripCount.ToString("N0")</strong> data.</li>
+                    <li>Terlambat upload: <strong>@Model.LateUploadCount.ToString("N0")</strong> data.</li>
+                </ul>
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <script src="~/lib/chart.js/chart.umd.min.js"></script>
+    <script>
+        (() => {
+            const trendLabels = @Html.Raw(JsonSerializer.Serialize(Model.TrendLabels));
+            const trendValues = @Html.Raw(JsonSerializer.Serialize(Model.TrendValues));
+            const catLabels = @Html.Raw(JsonSerializer.Serialize(Model.CategoryLabels));
+            const catValues = @Html.Raw(JsonSerializer.Serialize(Model.CategoryValues));
+            const depLabels = @Html.Raw(JsonSerializer.Serialize(Model.DepartLabels));
+            const depValues = @Html.Raw(JsonSerializer.Serialize(Model.DepartValues));
+            const shiftLabels = @Html.Raw(JsonSerializer.Serialize(Model.ShiftLabels));
+            const shiftValues = @Html.Raw(JsonSerializer.Serialize(Model.ShiftValues));
+            const durationLabels = @Html.Raw(JsonSerializer.Serialize(Model.DurationLabels));
+            const durationValues = @Html.Raw(JsonSerializer.Serialize(Model.DurationValues));
+            const notAllowedShiftLabels = @Html.Raw(JsonSerializer.Serialize(Model.NotAllowedShiftLabels));
+            const notAllowedShiftValues = @Html.Raw(JsonSerializer.Serialize(Model.NotAllowedShiftValues));
+            const descripLabels = @Html.Raw(JsonSerializer.Serialize(Model.DescripLabels));
+            const descripValues = @Html.Raw(JsonSerializer.Serialize(Model.DescripValues));
+
+            const baseOptions = { responsive: true, maintainAspectRatio: false, plugins: { legend: { labels: { boxWidth: 10, usePointStyle: true } } } };
+
+            new Chart(document.getElementById('svTrend'), {
+                type: 'line',
+                data: { labels: trendLabels, datasets: [{ label: 'Jumlah Data', data: trendValues, borderColor: '#0ea5e9', backgroundColor: 'rgba(14,165,233,.18)', fill: true, tension: .35, borderWidth: 2 }] },
+                options: { ...baseOptions, scales: { y: { beginAtZero: true, ticks: { precision: 0 } } } }
+            });
+
+            new Chart(document.getElementById('svCategory'), {
+                type: 'doughnut',
+                data: { labels: catLabels, datasets: [{ data: catValues, backgroundColor: ['#22c55e', '#f59e0b', '#ef4444', '#38bdf8', '#64748b'] }] },
+                options: { ...baseOptions, cutout: '64%' }
+            });
+
+            new Chart(document.getElementById('svDepart'), {
+                type: 'bar',
+                data: { labels: depLabels, datasets: [{ label: 'Jumlah', data: depValues, backgroundColor: '#2563eb' }] },
+                options: { ...baseOptions, indexAxis: 'y', scales: { x: { beginAtZero: true, ticks: { precision: 0 } } } }
+            });
+
+            new Chart(document.getElementById('svShift'), {
+                type: 'bar',
+                data: { labels: shiftLabels, datasets: [{ label: 'Jumlah', data: shiftValues, backgroundColor: ['#0ea5e9', '#14b8a6', '#8b5cf6', '#f97316'] }] },
+                options: { ...baseOptions, scales: { y: { beginAtZero: true, ticks: { precision: 0 } } } }
+            });
+
+            new Chart(document.getElementById('svDuration'), {
+                type: 'bar',
+                data: { labels: durationLabels, datasets: [{ label: 'Jumlah', data: durationValues, backgroundColor: '#0f766e' }] },
+                options: { ...baseOptions, scales: { y: { beginAtZero: true, ticks: { precision: 0 } } } }
+            });
+
+            new Chart(document.getElementById('svNotAllowedShift'), {
+                type: 'bar',
+                data: { labels: notAllowedShiftLabels, datasets: [{ label: 'Tidak Boleh Bekerja', data: notAllowedShiftValues, backgroundColor: '#ef4444' }] },
+                options: { ...baseOptions, scales: { y: { beginAtZero: true, ticks: { precision: 0 } } } }
+            });
+
+            new Chart(document.getElementById('svDescrip'), {
+                type: 'bar',
+                data: { labels: descripLabels, datasets: [{ label: 'Jumlah', data: descripValues, backgroundColor: '#6366f1' }] },
+                options: { ...baseOptions, indexAxis: 'y', scales: { x: { beginAtZero: true, ticks: { precision: 0 } } } }
+            });
+        })();
+    </script>
+}

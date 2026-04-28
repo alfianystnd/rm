@@ -1,0 +1,301 @@
+@model RM.Models.LenzguardMapViewModel
+@{
+    ViewData["Title"] = "Lenzguard Map";
+}
+
+<style>
+    .lz-shell { display: grid; gap: 12px; }
+    .lz-hero {
+        border-radius: 16px;
+        border: 1px solid rgba(148, 163, 184, .28);
+        background: linear-gradient(120deg, #0f172a 0%, #1d4ed8 42%, #0891b2 100%);
+        color: #f8fbff;
+        padding: 16px 18px;
+        box-shadow: 0 18px 38px rgba(15, 23, 42, .25);
+    }
+    .lz-hero h3 { margin: 0; font-size: 1.16rem; font-weight: 800; }
+    .lz-hero p { margin: 5px 0 0; opacity: .92; font-size: .9rem; }
+    .lz-hero-chips { margin-top: 10px; display: flex; flex-wrap: wrap; gap: 8px; }
+    .lz-chip {
+        display: inline-flex; align-items: center; gap: 6px;
+        border: 1px solid rgba(191, 219, 254, .45);
+        border-radius: 999px; padding: 5px 10px; font-size: 12px;
+        background: rgba(15, 23, 42, .28); color: #dbeafe;
+    }
+    .lz-panel, .lz-map-shell {
+        border-radius: 16px;
+        border: 1px solid #dbe4f0;
+        background: #fff;
+        box-shadow: 0 12px 30px rgba(15, 23, 42, .08);
+    }
+    .lz-panel { padding: 14px; }
+    .lz-title { margin: 0; font-size: 1.1rem; font-weight: 800; color: #0f172a; }
+    .lz-sub { margin: 4px 0 0; color: #64748b; font-size: .9rem; }
+    .lz-unit-select { min-height: 180px; }
+    .lz-tools { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
+    .lz-map-shell { overflow: hidden; display: none; }
+    .lz-map-head {
+        padding: 12px 16px;
+        border-bottom: 1px solid #e9eef5;
+        background: linear-gradient(120deg, #0b2545, #133c67);
+        color: #f8fbff;
+    }
+    .lz-map-head h4 { margin: 0; font-size: 1.03rem; font-weight: 700; }
+    .lz-map-head p { margin: 3px 0 0; opacity: .88; font-size: .88rem; }
+    #lenzguardMap { height: calc(100vh - 320px); min-height: 520px; width: 100%; }
+    .lz-history { max-height: 260px; overflow: auto; }
+    .lz-unit-chip {
+        display: inline-flex; align-items: center; gap: 6px;
+        background: #f1f5f9; border: 1px solid #cbd5e1; border-radius: 999px;
+        padding: 4px 10px; font-size: 12px; margin: 3px;
+    }
+</style>
+
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" crossorigin="" />
+
+<div class="lz-shell mb-4">
+    <div class="lz-hero">
+        <h3><i class="fas fa-satellite-dish mr-2"></i>Lenzguard Fleet Intelligence</h3>
+        <p>Tracking unit bergerak dengan kombinasi histori database dan posisi realtime API, dirancang ringan dengan mode tampil-on-click.</p>
+        <div class="lz-hero-chips">
+            <span class="lz-chip"><i class="fas fa-database"></i>DB: `DB_GENERAL`</span>
+            <span class="lz-chip"><i class="fas fa-route"></i>History: `tbl_m_unggul_unit_log`</span>
+            <span class="lz-chip"><i class="fas fa-signal"></i>Realtime: Device Status API</span>
+        </div>
+    </div>
+
+    <div class="lz-panel">
+        <h3 class="lz-title"><i class="fas fa-truck-monster mr-2"></i>Lenzguard Unit Movement</h3>
+        <p class="lz-sub">Pilih 1 atau beberapa unit, lalu klik <strong>Tampilkan di Peta</strong>. Map tidak dirender sebelum tombol ditekan agar tetap ringan.</p>
+
+        @if (!string.IsNullOrWhiteSpace(Model.ErrorMessage))
+        {
+            <div class="alert alert-danger py-2 mt-2 mb-2">@Model.ErrorMessage</div>
+        }
+
+        <div class="form-row">
+            <div class="col-lg-6 mb-2">
+                <label class="small text-uppercase text-muted font-weight-bold">Pilih Unit (Multi Select)</label>
+                <select id="unitSelect" class="form-control lz-unit-select" multiple>
+                    @foreach (var unit in Model.UnitOptions.OrderBy(x => x.UnitNumber))
+                    {
+                        <option value="@unit.UnitId">@unit.UnitNumber (@unit.UnitType) | @unit.UnitId</option>
+                    }
+                </select>
+                <small class="text-muted">Gunakan `Ctrl`/`Shift` untuk memilih banyak unit.</small>
+            </div>
+            <div class="col-lg-3 mb-2">
+                <label class="small text-uppercase text-muted font-weight-bold">History (Jam)</label>
+                <input id="historyHours" type="number" min="1" max="168" value="24" class="form-control" />
+            </div>
+            <div class="col-lg-3 mb-2">
+                <label class="small text-uppercase text-muted font-weight-bold">Sumber Tambahan</label>
+                <div class="form-check mt-2">
+                    <input class="form-check-input" type="checkbox" value="1" id="useApiRealtime">
+                    <label class="form-check-label" for="useApiRealtime"><strong>Tarik posisi API realtime</strong></label>
+                </div>
+                <small class="text-muted d-block mt-1">Disarankan aktif jika histori DB kosong.</small>
+            </div>
+        </div>
+
+        <div class="lz-tools mt-1">
+            <button id="btnLoadMap" class="btn btn-primary"><i class="fas fa-map-marked-alt mr-1"></i>Tampilkan di Peta</button>
+            <button id="btnResetMap" class="btn btn-outline-secondary"><i class="fas fa-rotate-left mr-1"></i>Reset</button>
+            <div id="selectedUnitsView" class="small text-muted">Belum ada unit dipilih.</div>
+        </div>
+    </div>
+
+    <div id="mapShell" class="lz-map-shell">
+        <div class="lz-map-head">
+            <h4><i class="fas fa-map-location-dot mr-2"></i>Lenzguard Map - Historis Pergerakan Unit</h4>
+            <p id="mapInfoText">Menampilkan jejak pergerakan unit terpilih.</p>
+        </div>
+        <div id="lenzguardMap"></div>
+    </div>
+
+    <div class="lz-panel">
+        <h4 class="lz-title" style="font-size:1rem;"><i class="fas fa-clock-rotate-left mr-2"></i>Histori Pergerakan (Ringkas)</h4>
+        <div id="historySummary" class="small text-muted mt-1">Belum ada data ditampilkan.</div>
+        <div class="lz-history mt-2">
+            <table class="table table-sm table-hover mb-0">
+                <thead class="thead-light">
+                    <tr>
+                        <th>Unit</th>
+                        <th>Titik Histori</th>
+                        <th>Posisi Terakhir</th>
+                        <th>Waktu Terakhir</th>
+                        <th>Sumber</th>
+                    </tr>
+                </thead>
+                <tbody id="historyTableBody">
+                    <tr><td colspan="5" class="text-muted">Pilih unit lalu klik "Tampilkan di Peta".</td></tr>
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" crossorigin=""></script>
+    <script>
+        (() => {
+            const unitSelect = document.getElementById('unitSelect');
+            const btnLoad = document.getElementById('btnLoadMap');
+            const btnReset = document.getElementById('btnResetMap');
+            const mapShell = document.getElementById('mapShell');
+            const selectedUnitsView = document.getElementById('selectedUnitsView');
+            const mapInfoText = document.getElementById('mapInfoText');
+            const historyHours = document.getElementById('historyHours');
+            const useApiRealtime = document.getElementById('useApiRealtime');
+            const historyTableBody = document.getElementById('historyTableBody');
+            const historySummary = document.getElementById('historySummary');
+
+            let map = null;
+            let layerGroup = null;
+            useApiRealtime.checked = true;
+
+            const palette = ['#2563eb', '#dc2626', '#16a34a', '#9333ea', '#d97706', '#0891b2', '#7c3aed', '#059669'];
+
+            function getSelectedUnitIds() {
+                return Array.from(unitSelect.selectedOptions).map(x => x.value).filter(Boolean);
+            }
+
+            function setSelectedUnitText(ids) {
+                if (!ids.length) {
+                    selectedUnitsView.textContent = 'Belum ada unit dipilih.';
+                    return;
+                }
+                selectedUnitsView.innerHTML = ids.map(id => `<span class="lz-unit-chip">${id}</span>`).join('');
+            }
+
+            function initMap() {
+                if (map) return;
+                map = L.map('lenzguardMap', { zoomControl: true }).setView([-1.807, 117.433], 6);
+                L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+                    maxZoom: 19,
+                    attribution: '&copy; OpenStreetMap'
+                }).addTo(map);
+                layerGroup = L.layerGroup().addTo(map);
+            }
+
+            async function loadTracks() {
+                const unitIds = getSelectedUnitIds();
+                setSelectedUnitText(unitIds);
+                if (!unitIds.length) {
+                    alert('Pilih minimal 1 unit.');
+                    return;
+                }
+
+                const h = Math.max(1, Math.min(168, Number(historyHours.value || 24)));
+                const includeApi = useApiRealtime.checked;
+                mapInfoText.textContent = 'Memuat data pergerakan unit...';
+                btnLoad.disabled = true;
+
+                const params = new URLSearchParams();
+                unitIds.forEach(id => params.append('unitIds', id));
+                params.append('historyHours', String(h));
+                params.append('includeApi', includeApi ? 'true' : 'false');
+
+                try {
+                    const res = await fetch(`/Safety/LenzguardUnitTracks?${params.toString()}`);
+                    const json = await res.json();
+                    if (json.errorMessage) {
+                        mapInfoText.textContent = json.errorMessage;
+                        return;
+                    }
+                    if (!(json.units || []).length) {
+                        mapInfoText.textContent = 'Tidak ada unit ditemukan dari filter yang dipilih.';
+                    }
+                    mapShell.style.display = 'block';
+                    initMap();
+                    renderOnMap(json.units || []);
+                    renderHistoryTable(json.units || [], includeApi);
+                    map.invalidateSize();
+                } catch (e) {
+                    mapInfoText.textContent = `Gagal load data unit: ${e}`;
+                } finally {
+                    btnLoad.disabled = false;
+                }
+            }
+
+            function renderOnMap(units) {
+                if (!map || !layerGroup) return;
+                layerGroup.clearLayers();
+                const bounds = [];
+
+                units.forEach((u, idx) => {
+                    const color = palette[idx % palette.length];
+                    const pts = (u.history || []).filter(p => p.lat != null && p.lng != null);
+                    const latlngs = pts.map(p => [p.lat, p.lng]);
+
+                    if (latlngs.length > 1) {
+                        const line = L.polyline(latlngs, { color, weight: 4, opacity: 0.78 }).addTo(layerGroup);
+                        bounds.push(...latlngs);
+                        line.bindPopup(`<b>${u.unitNumber || u.unitId}</b><br/>Histori: ${latlngs.length} titik`);
+                    }
+
+                    if (u.latestLat != null && u.latestLng != null) {
+                        const mark = L.circleMarker([u.latestLat, u.latestLng], {
+                            radius: 8,
+                            color: '#0f172a',
+                            weight: 1,
+                            fillColor: color,
+                            fillOpacity: .95
+                        }).addTo(layerGroup);
+                        bounds.push([u.latestLat, u.latestLng]);
+                        mark.bindPopup(`
+                            <b>${u.unitNumber || u.unitId}</b><br/>
+                            Unit ID: ${u.unitId}<br/>
+                            Type: ${u.unitType || '-'}<br/>
+                            Last: ${u.latestTime ? new Date(u.latestTime).toLocaleString() : '-'}
+                        `);
+                    }
+                });
+
+                if (bounds.length) {
+                    map.fitBounds(bounds, { padding: [25, 25] });
+                }
+
+                mapInfoText.textContent = `Menampilkan ${units.length} unit. Klik marker untuk detail.`;
+            }
+
+            function renderHistoryTable(units, includeApi) {
+                historyTableBody.innerHTML = '';
+                let totalPoints = 0;
+                units.forEach(u => {
+                    const count = (u.history || []).length;
+                    totalPoints += count;
+                    const lastPos = (u.latestLat != null && u.latestLng != null) ? `${u.latestLat.toFixed(6)}, ${u.latestLng.toFixed(6)}` : '-';
+                    const lastTime = u.latestTime ? new Date(u.latestTime).toLocaleString() : '-';
+                    const src = includeApi && u.apiStatus ? 'DB + API' : 'DB';
+                    historyTableBody.insertAdjacentHTML('beforeend', `
+                        <tr>
+                            <td><b>${u.unitNumber || '-'}</b><div class="small text-muted">${u.unitId}</div></td>
+                            <td>${count}</td>
+                            <td>${lastPos}</td>
+                            <td>${lastTime}</td>
+                            <td>${src}</td>
+                        </tr>
+                    `);
+                });
+                if (!units.length) {
+                    historyTableBody.innerHTML = `<tr><td colspan="5" class="text-muted">Tidak ada data untuk unit terpilih.</td></tr>`;
+                }
+                historySummary.textContent = `Unit: ${units.length} | Total titik histori: ${totalPoints}`;
+            }
+
+            btnLoad.addEventListener('click', loadTracks);
+            btnReset.addEventListener('click', () => {
+                unitSelect.selectedIndex = -1;
+                setSelectedUnitText([]);
+                historyTableBody.innerHTML = `<tr><td colspan="5" class="text-muted">Pilih unit lalu klik "Tampilkan di Peta".</td></tr>`;
+                historySummary.textContent = 'Belum ada data ditampilkan.';
+                mapInfoText.textContent = 'Menampilkan jejak pergerakan unit terpilih.';
+                if (layerGroup) layerGroup.clearLayers();
+                mapShell.style.display = 'none';
+            });
+
+            unitSelect.addEventListener('change', () => setSelectedUnitText(getSelectedUnitIds()));
+        })();
+    </script>
+}

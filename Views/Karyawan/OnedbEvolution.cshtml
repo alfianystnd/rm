@@ -1,0 +1,427 @@
+@model RM.Models.OnedbEvolutionViewModel
+@using System.Text.Json
+@{
+    ViewData["Title"] = "Onedb Evolution";
+    var growthTone = Model.SumNetto >= 0 ? "Positif" : "Tertekan";
+    var topNarrative = Model.SumNetto >= 0
+        ? $"Netto tenaga kerja periode ini +{Model.SumNetto:N0}, menandakan ekspansi tenaga kerja."
+        : $"Netto tenaga kerja periode ini {Model.SumNetto:N0}, menandakan tekanan pada retensi/kontrak.";
+    var pressureNarrative = $"Turnover pressure berada di {Model.TurnoverPressureRate:N1}% dengan {Model.NettoNegativeDays:N0} hari netto negatif.";
+    var companyNarrative = Model.CompanyMovementRows.Count > 0
+        ? $"Pergerakan perusahaan tertinggi: {Model.CompanyMovementRows[0].NamaPerusahaan} ({Model.CompanyMovementRows[0].PergerakanBersih:N0})."
+        : "Belum ada data pergerakan perusahaan.";
+    var latestDateText = Model.HeadcountLatestDate?.ToString("dd MMM yyyy") ?? "-";
+}
+
+<style>
+    .od-shell { display: grid; gap: 14px; }
+    .od-head {
+        background: linear-gradient(130deg, #0f172a, #1e3a8a);
+        color: #f8fafc;
+        border-radius: 16px;
+        padding: 18px;
+        box-shadow: 0 16px 35px rgba(15, 23, 42, .26);
+    }
+    .od-head h3 { margin: 0; font-weight: 800; }
+    .od-head p { margin: 4px 0 0; opacity: .9; }
+    .od-filter, .od-card {
+        background: #fff;
+        border: 1px solid #dce6f3;
+        border-radius: 16px;
+        box-shadow: 0 10px 28px rgba(15, 23, 42, .05);
+    }
+    .od-filter { padding: 14px; position: sticky; top: 10px; z-index: 10; }
+    .od-toolbar {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        gap: 10px;
+        flex-wrap: wrap;
+    }
+    .od-chip {
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+        border: 1px solid #d7e4f4;
+        background: #f8fbff;
+        border-radius: 999px;
+        padding: 5px 10px;
+        font-size: 12px;
+        font-weight: 700;
+        color: #1e3a8a;
+    }
+    .od-chip b { color: #0f172a; }
+    .od-kpis {
+        display: grid;
+        grid-template-columns: repeat(6, minmax(0, 1fr));
+        gap: 10px;
+    }
+    .od-kpi { background: #fff; border: 1px solid #dce6f3; border-radius: 14px; padding: 12px; }
+    .od-kpi .label { font-size: 11px; text-transform: uppercase; letter-spacing: .06em; color: #64748b; }
+    .od-kpi .value { font-size: 22px; font-weight: 800; color: #0f172a; line-height: 1.15; }
+    .od-kpi .sub { font-size: 12px; color: #64748b; }
+    .od-kpi-headcount {
+        background: linear-gradient(135deg, #eff6ff, #ffffff);
+        border-color: #bfdbfe;
+    }
+    .od-grid { display: grid; grid-template-columns: 1.3fr 1fr; gap: 12px; }
+    .od-card-head { padding: 12px 14px; border-bottom: 1px solid #e6eef8; }
+    .od-card-head h5 { margin: 0; font-size: 15px; font-weight: 700; color: #0f172a; }
+    .od-card-head p { margin: 2px 0 0; font-size: 12px; color: #64748b; }
+    .od-card-body { padding: 12px; }
+    .od-chart-wrap { height: 260px; }
+    .od-chart-wrap-sm { height: 220px; }
+    .od-chart-wrap-xs { height: 180px; }
+    .od-table-wrap { max-height: 430px; overflow: auto; }
+    .od-insight {
+        display: grid;
+        grid-template-columns: repeat(4, minmax(0, 1fr));
+        gap: 10px;
+    }
+    .od-insight-item {
+        border-radius: 12px;
+        border: 1px solid #dce6f3;
+        background: linear-gradient(135deg,#f8fbff,#f1f6fd);
+        padding: 10px 12px;
+    }
+    .od-insight-item b { display:block; font-size:19px; color:#0f172a; }
+    .od-insight-item span { font-size:12px; color:#64748b; }
+    .od-narrative {
+        border-radius: 14px;
+        border: 1px solid #d9e7f8;
+        background: linear-gradient(135deg, #f8fbff, #eef5ff);
+        padding: 12px 14px;
+    }
+    .od-narrative h6 {
+        margin: 0 0 8px;
+        font-size: 13px;
+        letter-spacing: .06em;
+        text-transform: uppercase;
+        color: #334155;
+    }
+    .od-narrative ul { margin: 0; padding-left: 18px; }
+    .od-narrative li { margin-bottom: 6px; color: #0f172a; font-size: 14px; }
+    .od-tone {
+        display: inline-flex;
+        align-items: center;
+        border-radius: 999px;
+        padding: 4px 10px;
+        font-size: 12px;
+        font-weight: 800;
+        border: 1px solid #cbd5e1;
+        background: #fff;
+    }
+    .od-chip-pos { background: #dcfce7; color: #166534; border-radius: 999px; padding: 2px 8px; font-size: 11px; font-weight: 700; }
+    .od-chip-neg { background: #fee2e2; color: #991b1b; border-radius: 999px; padding: 2px 8px; font-size: 11px; font-weight: 700; }
+    @@media (max-width: 1400px) { .od-kpis { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+    @@media (max-width: 992px) {
+        .od-kpis { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+        .od-grid { grid-template-columns: 1fr; }
+        .od-insight { grid-template-columns: 1fr 1fr; }
+        .od-toolbar { flex-direction: column; align-items: flex-start; }
+    }
+
+    /* Executive / TV mode */
+    body.od-exec-mode { font-size: 1.08rem; }
+    body.od-exec-mode .od-head { padding: 20px 22px; }
+    body.od-exec-mode .od-head h3 { font-size: 2.2rem; }
+    body.od-exec-mode .od-kpis { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; }
+    body.od-exec-mode .od-kpi { padding: 10px 12px; }
+    body.od-exec-mode .od-kpi .label { font-size: 12px; }
+    body.od-exec-mode .od-kpi .value { font-size: 26px; }
+    body.od-exec-mode .od-kpi .sub,
+    body.od-exec-mode .od-kpi-help,
+    body.od-exec-mode .od-card-head p,
+    body.od-exec-mode .od-narrative,
+    body.od-exec-mode .od-card .od-table-wrap { display: none !important; }
+    body.od-exec-mode .od-chart-wrap { height: 320px; }
+    body.od-exec-mode .od-chart-wrap-sm { height: 260px; }
+    body.od-exec-mode .od-filter { display: none; }
+    body.od-exec-mode .od-insight { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+</style>
+
+<div class="od-shell">
+    <div class="od-head">
+        <h3><i class="fas fa-users mr-2"></i>Onedb Evolution</h3>
+        <p>Analitik SDM & perusahaan berbasis view ONE_DB_MITRA.</p>
+        <div class="mt-2 small">Periode: @Model.StartDate.ToString("dd MMM yyyy") - @Model.EndDate.ToString("dd MMM yyyy")</div>
+    </div>
+
+    <div class="od-toolbar">
+        <div class="d-flex flex-wrap" style="gap:8px;">
+            <span class="od-chip"><i class="fas fa-database"></i>Source: <b>ONE_DB_MITRA</b></span>
+            <span class="od-chip"><i class="fas fa-layer-group"></i>Views: <b>6 + Company Movement 30D</b></span>
+            <span class="od-chip"><i class="fas fa-wave-square"></i>Status Netto: <b>@growthTone</b></span>
+        </div>
+        <div class="d-flex align-items-center" style="gap:10px;">
+            <span class="od-tone @(Model.SumNetto >= 0 ? "text-success" : "text-danger")">
+                <i class="fas @(Model.SumNetto >= 0 ? "fa-arrow-trend-up" : "fa-arrow-trend-down") mr-1"></i>
+                @growthTone
+            </span>
+            <button type="button" id="btnExecMode" class="btn btn-outline-primary btn-sm">
+                <i class="fas fa-tv mr-1"></i>Mode Executive
+            </button>
+        </div>
+    </div>
+
+    <form method="get" asp-controller="Karyawan" asp-action="OnedbEvolution" class="od-filter">
+        <div class="form-row">
+            <div class="col-md-4 mb-2">
+                <label class="small text-uppercase font-weight-bold text-muted">Dari</label>
+                <input type="date" class="form-control" name="startDate" value="@Model.StartDate.ToString("yyyy-MM-dd")" />
+            </div>
+            <div class="col-md-4 mb-2">
+                <label class="small text-uppercase font-weight-bold text-muted">Sampai</label>
+                <input type="date" class="form-control" name="endDate" value="@Model.EndDate.ToString("yyyy-MM-dd")" />
+            </div>
+            <div class="col-md-4 d-flex align-items-end mb-2">
+                <button class="btn btn-primary btn-block" type="submit">Terapkan</button>
+            </div>
+        </div>
+        @if (Model.IsSimulation)
+        {
+            <div class="alert alert-warning mb-0 mt-2 py-2">
+                <strong>Mode Simulasi.</strong> @Model.ErrorMessage
+            </div>
+        }
+    </form>
+
+    <div class="od-kpis">
+        <div class="od-kpi"><div class="label">Karyawan Aktif</div><div class="value">@Model.TotalKaryawanAktif.ToString("N0")</div><div class="sub">snapshot total dari <code>vw_m_summary_total</code></div></div>
+        <div class="od-kpi"><div class="label">Karyawan Nonaktif</div><div class="value">@Model.TotalKaryawanNonaktif.ToString("N0")</div><div class="sub">snapshot total</div></div>
+        <div class="od-kpi"><div class="label">Perusahaan Aktif</div><div class="value">@Model.TotalPerusahaanAktif.ToString("N0")</div><div class="sub">entitas aktif</div></div>
+        <div class="od-kpi"><div class="label">Perusahaan Nonaktif</div><div class="value">@Model.TotalPerusahaanNonaktif.ToString("N0")</div><div class="sub">entitas nonaktif</div></div>
+        <div class="od-kpi"><div class="label">Reaktivasi Approved 30D</div><div class="value">@Model.ReaktivasiApproved30d.ToString("N0")</div><div class="sub">approved rolling 30 hari</div></div>
+        <div class="od-kpi"><div class="label">Reaktivasi Pending 30D</div><div class="value">@Model.ReaktivasiPending30d.ToString("N0")</div><div class="sub">pending rolling 30 hari</div></div>
+        <div class="od-kpi"><div class="label">Masuk (Range)</div><div class="value text-success">@Model.SumKaryawanMasuk.ToString("N0")</div><div class="sub">@Model.ActiveDays hari aktif data</div></div>
+        <div class="od-kpi"><div class="label">Keluar (Range)</div><div class="value text-danger">@Model.SumKaryawanKeluar.ToString("N0")</div><div class="sub">akumulasi periode</div></div>
+        <div class="od-kpi"><div class="label">Netto (Range)</div><div class="value @(Model.SumNetto < 0 ? "text-danger" : "text-success")">@Model.SumNetto.ToString("N0")</div><div class="sub">masuk - keluar</div></div>
+        <div class="od-kpi"><div class="label">Perusahaan Baru</div><div class="value">@Model.SumPerusahaanBaru.ToString("N0")</div><div class="sub">periode terfilter</div></div>
+        <div class="od-kpi"><div class="label">Reaktivasi Approved</div><div class="value">@Model.SumReaktivasiApproved.ToString("N0")</div><div class="sub">periode terfilter</div></div>
+        <div class="od-kpi od-kpi-headcount">
+            <div class="label">Headcount Aktif Harian (Terakhir)</div>
+            <div class="value">@Model.HeadcountLatest.ToString("N0")</div>
+            <div class="sub">Tanggal data: @latestDateText | Rentang: @Model.HeadcountLowest.ToString("N0") - @Model.HeadcountHighest.ToString("N0")</div>
+        </div>
+    </div>
+
+    <div class="od-insight">
+        <div class="od-insight-item">
+            <b class="@(Model.AvgNettoPerDay < 0 ? "text-danger" : "text-success")">@Model.AvgNettoPerDay.ToString("N1")</b>
+            <span>Rata-rata netto per hari</span>
+        </div>
+        <div class="od-insight-item">
+            <b>@Model.TurnoverPressureRate.ToString("N1")%</b>
+            <span>Turnover pressure (keluar dari total flow)</span>
+        </div>
+        <div class="od-insight-item">
+            <b class="text-success">@Model.NettoPositiveDays.ToString("N0")</b>
+            <span>Hari netto positif</span>
+        </div>
+        <div class="od-insight-item">
+            <b class="text-danger">@Model.NettoNegativeDays.ToString("N0")</b>
+            <span>Hari netto negatif</span>
+        </div>
+    </div>
+
+    <div class="od-narrative">
+        <h6>Executive Narrative</h6>
+        <ul>
+            <li>@topNarrative</li>
+            <li>@pressureNarrative</li>
+            <li>@companyNarrative</li>
+        </ul>
+    </div>
+
+    <div class="od-grid">
+        <div class="od-card">
+            <div class="od-card-head"><h5>Tren Harian Karyawan</h5><p>Masuk, keluar, netto</p></div>
+            <div class="od-card-body"><div class="od-chart-wrap"><canvas id="odTrend"></canvas></div></div>
+        </div>
+        <div class="od-card">
+            <div class="od-card-head"><h5>Tren Headcount Aktif</h5><p>vw_m_summary_headcount_daily</p></div>
+            <div class="od-card-body"><div class="od-chart-wrap-sm"><canvas id="odHeadcount"></canvas></div></div>
+        </div>
+    </div>
+
+    <div class="od-grid">
+        <div class="od-card">
+            <div class="od-card-head"><h5>Company Movement 30 Hari</h5><p>Sumber: dbo.vw_m_summary_company_movement_30d</p></div>
+            <div class="od-card-body"><div class="od-chart-wrap"><canvas id="odCompanyMove"></canvas></div></div>
+        </div>
+        <div class="od-card">
+            <div class="od-card-head"><h5>Top Perusahaan (Movement 30 Hari)</h5><p>Masuk, keluar, dan varian</p></div>
+            <div class="od-card-body od-table-wrap">
+                <div class="od-chart-wrap-xs mb-3"><canvas id="odVarianMix"></canvas></div>
+                <table class="table table-sm table-hover mb-0">
+                    <thead class="thead-light">
+                    <tr>
+                        <th>Perusahaan</th><th>Masuk</th><th>Keluar</th><th>Var</th>
+                    </tr>
+                    </thead>
+                    <tbody>
+                    @foreach (var row in Model.CompanyMovementRows)
+                    {
+                        <tr>
+                            <td>@row.NamaPerusahaan</td>
+                            <td class="text-success font-weight-bold">@row.KaryawanMasuk.ToString("N0")</td>
+                            <td class="text-danger font-weight-bold">@row.KaryawanKeluar.ToString("N0")</td>
+                            <td>@if (row.PergerakanBersih >= 0) { <span class="od-chip-pos">@row.PergerakanBersih.ToString("N0")</span> } else { <span class="od-chip-neg">@row.PergerakanBersih.ToString("N0")</span> }</td>
+                        </tr>
+                    }
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+
+    <div class="od-card">
+        <div class="od-card-head"><h5>Daily Evolution (Top 100)</h5><p>Gabungan ringkas dari view summary harian</p></div>
+        <div class="od-card-body od-table-wrap">
+            <table class="table table-sm table-hover mb-0">
+                <thead class="thead-light">
+                    <tr>
+                        <th>Tanggal</th><th>Masuk</th><th>Keluar</th><th>Netto</th><th>Perusahaan Baru</th><th>Reaktivasi Approved</th><th>Total Aktif</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach (var row in Model.DailyRows)
+                    {
+                        <tr>
+                            <td>@row.Tanggal.ToString("dd MMM yyyy")</td>
+                            <td class="text-success font-weight-bold">@row.KaryawanMasuk.ToString("N0")</td>
+                            <td class="text-danger font-weight-bold">@row.KaryawanKeluar.ToString("N0")</td>
+                            <td>@if (row.Netto >= 0) { <span class="od-chip-pos">@row.Netto.ToString("N0")</span> } else { <span class="od-chip-neg">@row.Netto.ToString("N0")</span> }</td>
+                            <td>@row.PerusahaanBaru.ToString("N0")</td>
+                            <td>@row.ReaktivasiApproved.ToString("N0")</td>
+                            <td>@(row.TotalAktif?.ToString("N0") ?? "-")</td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <script src="~/lib/chart.js/chart.umd.min.js"></script>
+    <script>
+        (() => {
+            const labels = @Html.Raw(JsonSerializer.Serialize(Model.TrendLabels));
+            const masuk = @Html.Raw(JsonSerializer.Serialize(Model.TrendMasuk));
+            const keluar = @Html.Raw(JsonSerializer.Serialize(Model.TrendKeluar));
+            const netto = @Html.Raw(JsonSerializer.Serialize(Model.TrendNetto));
+            const headcount = @Html.Raw(JsonSerializer.Serialize(Model.TrendHeadcount));
+            const cmLabels = @Html.Raw(JsonSerializer.Serialize(Model.CompanyMovementLabels));
+            const cmMasuk = @Html.Raw(JsonSerializer.Serialize(Model.CompanyMovementMasuk));
+            const cmKeluar = @Html.Raw(JsonSerializer.Serialize(Model.CompanyMovementKeluar));
+            const cmNetto = @Html.Raw(JsonSerializer.Serialize(Model.CompanyMovementNetto));
+            const shortCompanyLabels = (cmLabels || []).map(x => x.length > 22 ? `${x.slice(0, 22)}...` : x);
+
+            const baseOptions = {
+                responsive: true,
+                maintainAspectRatio: false,
+                plugins: { legend: { labels: { boxWidth: 10, usePointStyle: true } } }
+            };
+
+            new Chart(document.getElementById('odTrend'), {
+                type: 'bar',
+                data: {
+                    labels,
+                    datasets: [
+                        { label: 'Masuk', data: masuk, backgroundColor: 'rgba(34,197,94,.78)', borderRadius: 6, maxBarThickness: 18 },
+                        { label: 'Keluar', data: keluar, backgroundColor: 'rgba(239,68,68,.78)', borderRadius: 6, maxBarThickness: 18 },
+                        { label: 'Netto', data: netto, type: 'line', borderColor: '#0ea5e9', backgroundColor: 'rgba(14,165,233,.15)', tension: .32, borderWidth: 2, pointRadius: 2, yAxisID: 'y1' }
+                    ]
+                },
+                options: {
+                    ...baseOptions,
+                    interaction: { mode: 'index', intersect: false },
+                    scales: {
+                        y: { beginAtZero: true, ticks: { precision: 0 }, title: { display: true, text: 'Masuk/Keluar' } },
+                        y1: { position: 'right', grid: { drawOnChartArea: false }, ticks: { precision: 0 }, title: { display: true, text: 'Netto' } }
+                    }
+                }
+            });
+
+            new Chart(document.getElementById('odHeadcount'), {
+                type: 'line',
+                data: {
+                    labels: labels,
+                    datasets: [{ label: 'Total Aktif', data: headcount, borderColor: '#1d4ed8', backgroundColor: 'rgba(29,78,216,.18)', fill: true, tension: .3, pointRadius: 2 }]
+                },
+                options: {
+                    ...baseOptions,
+                    scales: {
+                        y: {
+                            beginAtZero: false,
+                            ticks: { precision: 0 },
+                            suggestedMin: Math.min(...headcount) - 20,
+                            suggestedMax: Math.max(...headcount) + 20
+                        }
+                    }
+                }
+            });
+
+            new Chart(document.getElementById('odCompanyMove'), {
+                type: 'bar',
+                data: {
+                    labels: shortCompanyLabels,
+                    datasets: [
+                        { label: 'Masuk', data: cmMasuk, backgroundColor: '#22c55e', borderRadius: 7, maxBarThickness: 20 },
+                        { label: 'Keluar', data: cmKeluar, backgroundColor: '#ef4444', borderRadius: 7, maxBarThickness: 20 },
+                        { label: 'Varian', data: cmNetto, type: 'line', borderColor: '#0ea5e9', backgroundColor: 'rgba(14,165,233,.12)', borderWidth: 2, tension: .3, pointRadius: 2, yAxisID: 'y1' }
+                    ]
+                },
+                options: {
+                    ...baseOptions,
+                    interaction: { mode: 'index', intersect: false },
+                    scales: {
+                        y: { beginAtZero: true, ticks: { precision: 0 }, title: { display: true, text: 'Masuk/Keluar' } },
+                        y1: { position: 'right', grid: { drawOnChartArea: false }, ticks: { precision: 0 }, title: { display: true, text: 'Varian' } }
+                    }
+                }
+            });
+
+            const posVar = (cmNetto || []).filter(x => x > 0).length;
+            const negVar = (cmNetto || []).filter(x => x < 0).length;
+            const zeroVar = (cmNetto || []).filter(x => x === 0).length;
+            new Chart(document.getElementById('odVarianMix'), {
+                type: 'doughnut',
+                data: {
+                    labels: ['Varian Positif', 'Varian Negatif', 'Varian Netral'],
+                    datasets: [{
+                        data: [posVar, negVar, zeroVar],
+                        backgroundColor: ['#22c55e', '#ef4444', '#94a3b8'],
+                        borderWidth: 0
+                    }]
+                },
+                options: {
+                    ...baseOptions,
+                    plugins: {
+                        legend: { position: 'bottom', labels: { boxWidth: 10, usePointStyle: true } },
+                        tooltip: { callbacks: { label: (ctx) => `${ctx.label}: ${ctx.parsed} perusahaan` } }
+                    },
+                    cutout: '62%'
+                }
+            });
+
+            const execBtn = document.getElementById('btnExecMode');
+            const applyExecMode = (on) => {
+                document.body.classList.toggle('od-exec-mode', on);
+                if (execBtn) {
+                    execBtn.innerHTML = on
+                        ? '<i class="fas fa-xmark mr-1"></i>Keluar Executive'
+                        : '<i class="fas fa-tv mr-1"></i>Mode Executive';
+                }
+            };
+            const storedExec = localStorage.getItem('odExecMode') === 'true';
+            applyExecMode(storedExec);
+            execBtn && execBtn.addEventListener('click', () => {
+                const next = !document.body.classList.contains('od-exec-mode');
+                localStorage.setItem('odExecMode', next ? 'true' : 'false');
+                applyExecMode(next);
+            });
+        })();
+    </script>
+}

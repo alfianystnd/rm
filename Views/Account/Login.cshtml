@@ -1,0 +1,277 @@
+@model RM.Models.LoginViewModel
+@{
+    ViewData["Title"] = "Login";
+    Layout = "~/Views/Shared/_LoginLayout.cshtml";
+}
+
+<style>
+    .kta-login {
+        min-height: 100vh;
+        display: grid;
+        place-items: center;
+        padding: 32px 20px;
+        position: relative;
+        overflow: hidden;
+        background:
+            radial-gradient(1200px 600px at 10% -10%, rgba(34, 211, 238, .18), transparent 60%),
+            radial-gradient(900px 520px at 95% 110%, rgba(59, 130, 246, .2), transparent 60%),
+            linear-gradient(135deg, #081427 0%, #0b1f3a 48%, #0f766e 120%);
+    }
+    .kta-login-bubbles {
+        position: absolute;
+        inset: 0;
+        pointer-events: none;
+        overflow: hidden;
+        z-index: 0;
+    }
+    .kta-bubble {
+        position: absolute;
+        bottom: -120px;
+        border-radius: 999px;
+        background: radial-gradient(circle at 30% 30%, rgba(255,255,255,.5), rgba(56,189,248,.15) 45%, rgba(14,165,233,.08) 65%, transparent 100%);
+        box-shadow: 0 18px 40px rgba(14,165,233,.22), inset 0 1px 0 rgba(255,255,255,.4);
+        animation: ktaFloat linear infinite;
+        opacity: .75;
+    }
+    .kta-b1 { left: 3%; width: 80px; height: 80px; animation-duration: 18s; animation-delay: 0s; }
+    .kta-b2 { left: 12%; width: 36px; height: 36px; animation-duration: 14s; animation-delay: 2s; }
+    .kta-b3 { left: 20%; width: 56px; height: 56px; animation-duration: 20s; animation-delay: 5s; }
+    .kta-b4 { left: 30%; width: 28px; height: 28px; animation-duration: 13s; animation-delay: 1s; }
+    .kta-b5 { left: 39%; width: 96px; height: 96px; animation-duration: 22s; animation-delay: 7s; }
+    .kta-b6 { left: 50%; width: 44px; height: 44px; animation-duration: 17s; animation-delay: 3s; }
+    .kta-b7 { left: 61%; width: 72px; height: 72px; animation-duration: 19s; animation-delay: 9s; }
+    .kta-b8 { left: 71%; width: 30px; height: 30px; animation-duration: 15s; animation-delay: 4s; }
+    .kta-b9 { left: 82%; width: 62px; height: 62px; animation-duration: 21s; animation-delay: 6s; }
+    .kta-b10 { left: 91%; width: 42px; height: 42px; animation-duration: 16s; animation-delay: 8s; }
+    .kta-login-gridline {
+        position: absolute;
+        inset: 0;
+        pointer-events: none;
+        z-index: 0;
+        background-image:
+            linear-gradient(rgba(148, 163, 184, .06) 1px, transparent 1px),
+            linear-gradient(90deg, rgba(148, 163, 184, .05) 1px, transparent 1px);
+        background-size: 44px 44px;
+        mask-image: radial-gradient(circle at 50% 45%, rgba(0,0,0,.9) 0%, transparent 75%);
+    }
+    @@keyframes ktaFloat {
+        0% { transform: translate3d(0, 0, 0) scale(1); opacity: 0; }
+        10% { opacity: .72; }
+        50% { transform: translate3d(18px, -55vh, 0) scale(1.08); }
+        100% { transform: translate3d(-24px, -120vh, 0) scale(.95); opacity: 0; }
+    }
+    .kta-login-shell { width: min(1180px, 100%); display: grid; grid-template-columns: 1.1fr 430px; gap: 24px; }
+    .kta-login-shell { position: relative; z-index: 1; }
+    .kta-login-brand, .kta-login-card {
+        border: 1px solid rgba(148, 163, 184, .24);
+        border-radius: 20px;
+        background: linear-gradient(165deg, rgba(15, 23, 42, .78), rgba(12, 74, 110, .22));
+        box-shadow: 0 24px 55px rgba(2, 6, 23, .4);
+        backdrop-filter: blur(10px);
+    }
+    .kta-login-brand { padding: 34px 30px; color: #e2e8f0; position: relative; overflow: hidden; }
+    .kta-login-brand::after {
+        content: "";
+        position: absolute;
+        width: 280px;
+        height: 280px;
+        right: -90px;
+        top: -90px;
+        border-radius: 50%;
+        background: radial-gradient(circle, rgba(56,189,248,.25), transparent 70%);
+        pointer-events: none;
+    }
+    .kta-login-kicker {
+        display: inline-flex; padding: 6px 12px; border-radius: 999px; border: 1px solid rgba(148, 163, 184, .45);
+        font-size: 12px; letter-spacing: .08em; text-transform: uppercase; font-weight: 700; color: #bae6fd; margin-bottom: 14px;
+    }
+    .kta-login-brand h1 { margin: 0; font-size: 38px; line-height: 1.08; color: #f8fafc; letter-spacing: -.02em; }
+    .kta-login-brand p { margin: 14px 0 0; color: #cbd5e1; max-width: 560px; line-height: 1.65; }
+    .kta-login-meta {
+        margin-top: 14px;
+        padding: 10px 12px;
+        border-radius: 12px;
+        border: 1px solid rgba(148,163,184,.3);
+        background: rgba(2, 6, 23, .34);
+        color: #dbeafe;
+        font-size: 13px;
+    }
+    .kta-login-meta b { color: #f8fafc; }
+    .kta-login-badges { margin-top: 20px; display: flex; flex-wrap: wrap; gap: 10px; }
+    .kta-login-badge {
+        border: 1px solid rgba(148, 163, 184, .34); border-radius: 12px; padding: 8px 11px;
+        color: #dbeafe; font-size: 13px; font-weight: 600; background: rgba(15, 23, 42, .36);
+    }
+    .kta-login-card { padding: 24px 22px; color: #e2e8f0; animation: ktaCardGlow 6s ease-in-out infinite; }
+    .kta-login-head { text-align: center; margin-bottom: 14px; }
+    .kta-login-logo {
+        width: 220px;
+        max-width: 82%;
+        height: auto;
+        margin: 0 auto 14px;
+        display: block;
+        filter: drop-shadow(0 12px 24px rgba(15, 23, 42, .42));
+    }
+    .kta-login-head h2 { margin: 0; color: #f8fafc; font-size: 27px; font-weight: 800; }
+    .kta-login-head p { margin: 8px 0 0; color: #cbd5e1; font-size: 14px; }
+    .kta-login-label { font-size: 12px; text-transform: uppercase; letter-spacing: .08em; font-weight: 700; color: #bae6fd; margin-bottom: 6px; }
+    .kta-login-input {
+        height: 46px; border-radius: 12px; border: 1px solid rgba(148, 163, 184, .42);
+        background: rgba(15, 23, 42, .54); color: #f8fafc;
+    }
+    .kta-login-input::placeholder { color: #94a3b8; }
+    .kta-login-input:focus { color: #fff; background: rgba(15, 23, 42, .72); border-color: #38bdf8; box-shadow: 0 0 0 .2rem rgba(56, 189, 248, .25); }
+    .kta-password-wrap { position: relative; }
+    .kta-toggle-pw { position: absolute; right: 12px; top: 50%; transform: translateY(-50%); border: 0; background: transparent; color: #93c5fd; }
+    .kta-login-submit {
+        margin-top: 10px; width: 100%; height: 48px; border: 0; border-radius: 12px;
+        color: #fff; font-weight: 700; background: linear-gradient(135deg, #2563eb, #0ea5e9); box-shadow: 0 14px 28px rgba(37, 99, 235, .34);
+        transition: transform .2s ease, box-shadow .2s ease;
+    }
+    .kta-login-submit:hover {
+        transform: translateY(-1px);
+        box-shadow: 0 18px 30px rgba(37, 99, 235, .42);
+    }
+    .kta-login-status { margin-top: 14px; border: 1px solid rgba(148,163,184,.3); border-radius: 12px; background: rgba(15,23,42,.42); padding: 10px; }
+    .kta-login-status-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px; }
+    .kta-login-status-head strong { color: #e2e8f0; font-size: 13px; }
+    .kta-login-status-head span { color: #93c5fd; font-size: 12px; font-weight: 700; }
+    .kta-login-status-item { border: 1px solid rgba(148,163,184,.26); border-radius: 10px; padding: 8px 9px; margin-top: 7px; font-size: 12px; color: #cbd5e1; background: rgba(15,23,42,.32); }
+    .kta-chip-ok, .kta-chip-bad, .kta-chip-warn { display: inline-flex; align-items: center; gap: 4px; border-radius: 999px; padding: 2px 8px; font-weight: 700; font-size: 11px; margin-right: 6px; }
+    .kta-chip-ok { color: #14532d; background: #bbf7d0; }
+    .kta-chip-bad { color: #7f1d1d; background: #fecaca; }
+    .kta-chip-warn { color: #92400e; background: #fde68a; }
+    .kta-login-note { margin-top: 12px; text-align: center; color: #cbd5e1; font-size: 13px; }
+    .kta-login-strip {
+        margin-top: 18px;
+        border: 1px solid rgba(148,163,184,.28);
+        background: rgba(2,6,23,.35);
+        border-radius: 12px;
+        padding: 9px 10px;
+        display: grid;
+        grid-template-columns: repeat(3, 1fr);
+        gap: 8px;
+        text-align: center;
+    }
+    .kta-login-strip b { display: block; font-size: 12px; color: #f8fafc; }
+    .kta-login-strip span { font-size: 11px; color: #93c5fd; }
+    @@keyframes ktaCardGlow {
+        0%,100% { box-shadow: 0 24px 55px rgba(2, 6, 23, .4); }
+        50% { box-shadow: 0 26px 58px rgba(2, 6, 23, .5), 0 0 0 1px rgba(56,189,248,.16) inset; }
+    }
+    @@media (max-width: 992px) { .kta-login-shell { grid-template-columns: 1fr; } .kta-login-brand { display: none; } }
+</style>
+
+<div class="kta-login">
+    <div class="kta-login-gridline"></div>
+    <div class="kta-login-bubbles">
+        <span class="kta-bubble kta-b1"></span>
+        <span class="kta-bubble kta-b2"></span>
+        <span class="kta-bubble kta-b3"></span>
+        <span class="kta-bubble kta-b4"></span>
+        <span class="kta-bubble kta-b5"></span>
+        <span class="kta-bubble kta-b6"></span>
+        <span class="kta-bubble kta-b7"></span>
+        <span class="kta-bubble kta-b8"></span>
+        <span class="kta-bubble kta-b9"></span>
+        <span class="kta-bubble kta-b10"></span>
+    </div>
+    <div class="kta-login-shell">
+        <section class="kta-login-brand">
+            <span class="kta-login-kicker">System Integration Department</span>
+            <h1>Indexim Data Core</h1>
+            <p>Enterprise integration platform untuk pengelolaan data operasional, autentikasi terpusat, dan monitoring keselamatan berbasis analitik real-time.</p>
+            <div class="kta-login-meta">
+                <b>Integration Scope:</b> Safety Analytics, Workforce Analytics, dan Operational Intelligence dalam satu kontrol sistem.
+            </div>
+            <div class="kta-login-badges">
+                <span class="kta-login-badge"><i class="fas fa-building mr-1"></i>PT INDEXIM COALINDO</span>
+                <span class="kta-login-badge"><i class="fas fa-shield-halved mr-1"></i>Active Directory @Model.Domain</span>
+                <span class="kta-login-badge"><i class="fas fa-network-wired mr-1"></i>Integration Core</span>
+            </div>
+            <div class="kta-login-strip">
+                <div><b>Identity</b><span>Managed AD Access</span></div>
+                <div><b>Platform</b><span>Indexim Data Core</span></div>
+                <div><b>Owner</b><span>System Integration</span></div>
+            </div>
+        </section>
+
+        <section class="kta-login-card">
+            <div class="kta-login-head">
+                <img src="~/img/idc-logo-putih.png" class="kta-login-logo" alt="Indexim Data Core" />
+                <h2>Masuk ke Integration Portal</h2>
+                <p>Gunakan akun domain @Model.Domain untuk akses aman ke seluruh modul.</p>
+            </div>
+
+            <form id="loginForm" method="post" action="/Account/Login" novalidate>
+                @Html.AntiForgeryToken()
+                <input type="hidden" name="returnUrl" value="@Model.ReturnUrl" />
+
+                @if (!string.IsNullOrWhiteSpace(Model.ErrorMessage))
+                {
+                    <div class="alert alert-danger py-2"><i class="fas fa-circle-exclamation mr-1"></i>@Model.ErrorMessage</div>
+                }
+
+                <div class="form-group">
+                    <label class="kta-login-label">Username Corporate</label>
+                    <input type="text" name="username" value="@Model.Username" class="form-control kta-login-input" placeholder="contoh: lulus.hermawan" autocomplete="username" />
+                </div>
+                <div class="form-group">
+                    <label class="kta-login-label">Password</label>
+                    <div class="kta-password-wrap">
+                        <input type="password" id="passwordInput" name="password" class="form-control kta-login-input" placeholder="Masukkan password domain" autocomplete="current-password" />
+                        <button type="button" class="kta-toggle-pw" id="togglePw"><i class="fas fa-eye" id="pwIcon"></i></button>
+                    </div>
+                </div>
+                <button id="btnLoginSubmit" type="submit" class="kta-login-submit"><i class="fas fa-right-to-bracket mr-1"></i>Masuk Sistem</button>
+            </form>
+
+            <div class="kta-login-status">
+                <div class="kta-login-status-head">
+                    <strong>Status Jaringan & AD</strong>
+                    <span>@Model.OverallStatus</span>
+                </div>
+                <div style="font-size:12px;color:#94a3b8;">@Model.OverallDetail</div>
+                @foreach (var s in Model.Servers)
+                {
+                    <div class="kta-login-status-item">
+                        <div><strong>@s.Server</strong></div>
+                        <div class="mt-1">
+                            <span class="@(s.PingOk ? "kta-chip-ok" : "kta-chip-bad")">Ping @(s.PingOk ? "OK" : "Fail")</span>
+                            <span class="@(s.Port389Ok ? "kta-chip-ok" : "kta-chip-warn")">LDAP:389 @(s.Port389Ok ? "Open" : "Closed")</span>
+                            <span class="@(s.AdReachable ? "kta-chip-ok" : "kta-chip-bad")">AD @(s.AdReachable ? "Ready" : "Error")</span>
+                        </div>
+                        @if (!string.IsNullOrWhiteSpace(s.Detail))
+                        {
+                            <div class="mt-1" style="color:#93c5fd;">@s.Detail</div>
+                        }
+                    </div>
+                }
+            </div>
+
+            <div class="kta-login-note">Akses dikelola oleh System Integration melalui autentikasi Active Directory.</div>
+        </section>
+    </div>
+</div>
+
+<script>
+    (() => {
+        const btn = document.getElementById('togglePw');
+        const input = document.getElementById('passwordInput');
+        const icon = document.getElementById('pwIcon');
+        const loginForm = document.getElementById('loginForm');
+
+        input?.addEventListener('keydown', (e) => {
+            if (e.key === 'Enter') {
+                e.preventDefault();
+                loginForm?.submit();
+            }
+        });
+
+        btn?.addEventListener('click', () => {
+            const isText = input.type === 'text';
+            input.type = isText ? 'password' : 'text';
+            if (icon) icon.className = isText ? 'fas fa-eye' : 'fas fa-eye-slash';
+        });
+    })();
+</script>

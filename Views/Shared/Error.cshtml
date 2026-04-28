@@ -1,0 +1,31 @@
+﻿@model ErrorViewModel
+@{
+    ViewData["Title"] = "Error";
+}
+
+<div class="card rm-panel shadow mb-4 rm-error-panel">
+    <div class="card-header py-3 d-flex align-items-center">
+        <span class="rm-page-icon-wrap rm-page-icon-danger mr-2"><i class="fas fa-triangle-exclamation"></i></span>
+        <h6 class="m-0 font-weight-bold">Terjadi Kesalahan</h6>
+    </div>
+    <div class="card-body">
+        <p class="mb-1 text-danger font-weight-bold">An error occurred while processing your request.</p>
+
+        @if (Model.ShowRequestId)
+        {
+            <p>
+                <strong>Request ID:</strong> <code>@Model.RequestId</code>
+            </p>
+        }
+
+        <h6 class="mt-4">Development Mode</h6>
+        <p>
+            Swapping to <strong>Development</strong> environment will display more detailed information about the error that occurred.
+        </p>
+        <p class="mb-0">
+            <strong>The Development environment shouldn't be enabled for deployed applications.</strong>
+            It can result in displaying sensitive information from exceptions to end users.
+            For local debugging, set <strong>ASPNETCORE_ENVIRONMENT</strong> to <strong>Development</strong> and restart the app.
+        </p>
+    </div>
+</div>

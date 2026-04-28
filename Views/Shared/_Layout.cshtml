@@ -1,0 +1,152 @@
+﻿<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>@ViewData["Title"] - Indexim Data Core</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css" crossorigin="anonymous" referrerpolicy="no-referrer" />
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700;800&display=swap" />
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/startbootstrap-sb-admin-2@4.1.4/css/sb-admin-2.min.css" />
+    <link rel="stylesheet" href="~/css/site.css" asp-append-version="true" />
+    <link rel="stylesheet" href="~/RM.styles.css" asp-append-version="true" />
+</head>
+<body id="page-top">
+    @{
+        var currentController = ViewContext.RouteData.Values["controller"]?.ToString();
+        var currentAction = ViewContext.RouteData.Values["action"]?.ToString();
+    }
+    <div id="wrapper">
+        <ul class="navbar-nav sidebar sidebar-dark accordion rm-sidebar" id="accordionSidebar">
+            <a class="sidebar-brand d-flex align-items-center justify-content-center" asp-area="" asp-controller="HazardReport" asp-action="Dashboard">
+                <img src="~/img/idc-logo-putih.png" class="rm-brand-logo-wide" alt="Indexim Data Core" />
+            </a>
+
+            <hr class="sidebar-divider my-0" />
+
+            <hr class="sidebar-divider" />
+            <div class="sidebar-heading">SAFETY</div>
+
+            <li class="nav-item @(currentController == "HazardReport" && currentAction == "Dashboard" ? "active" : "")">
+                <a class="nav-link" asp-controller="HazardReport" asp-action="Dashboard">
+                    <i class="fas fa-fw fa-chart-pie rm-nav-icon"></i>
+                    <span>Hazard Dashboard</span>
+                </a>
+            </li>
+            <li class="nav-item @(currentController == "HazardReport" && currentAction == "SummaryHazard" ? "active" : "")">
+                <a class="nav-link" asp-controller="HazardReport" asp-action="SummaryHazard">
+                    <i class="fas fa-fw fa-chart-column rm-nav-icon"></i>
+                    <span>Summary Hazard</span>
+                </a>
+            </li>
+            <li class="nav-item @(currentController == "Safety" && currentAction == "Savera" ? "active" : "")">
+                <a class="nav-link" asp-controller="Safety" asp-action="Savera">
+                    <i class="fas fa-fw fa-chart-line rm-nav-icon"></i>
+                    <span>Savera Analitik</span>
+                </a>
+            </li>
+            <hr class="sidebar-divider" />
+            <div class="sidebar-heading">WORKFORCE</div>
+            <li class="nav-item @(currentController == "Karyawan" && currentAction == "OnedbEvolution" ? "active" : "")">
+                <a class="nav-link" asp-controller="Karyawan" asp-action="OnedbEvolution">
+                    <i class="fas fa-fw fa-users rm-nav-icon"></i>
+                    <span>Onedb Evolution</span>
+                </a>
+            </li>
+
+            <hr class="sidebar-divider" />
+            <div class="sidebar-heading">DEVELOPMEN</div>
+            <li class="nav-item @(currentController == "Developmen" && currentAction == "PrediksiFatik" ? "active" : "")">
+                <a class="nav-link" asp-controller="Developmen" asp-action="PrediksiFatik">
+                    <i class="fas fa-fw fa-brain rm-nav-icon"></i>
+                    <span>Fatigue Risk Management System</span>
+                </a>
+            </li>
+            <li class="nav-item @(currentController == "Safety" && currentAction == "LenzguardMap" ? "active" : "")">
+                <a class="nav-link" asp-controller="Safety" asp-action="LenzguardMap">
+                    <i class="fas fa-fw fa-map-location-dot rm-nav-icon"></i>
+                    <span>Lenzguard Map</span>
+                </a>
+            </li>
+            <hr class="sidebar-divider d-none d-md-block" />
+        </ul>
+
+        <div id="content-wrapper" class="d-flex flex-column">
+            <div id="content">
+                <nav class="navbar navbar-expand navbar-light topbar mb-4 static-top rm-topbar">
+                    <button id="sidebarToggleTop" class="btn btn-link d-md-none rounded-circle mr-3">
+                        <i class="fa fa-bars"></i>
+                    </button>
+
+                    <div class="rm-topbar-brand">
+                        <div class="rm-topbar-logo-wrap">
+                            <img src="~/img/idc-logo-putih.png" class="rm-topbar-logo-wide" alt="Indexim Data Core" />
+                        </div>
+                        <div>
+                            <h1 class="h5 mb-0 text-gray-900 font-weight-bold">Indexim Data Core</h1>
+                            <span class="rm-topbar-subtitle">One Core One Control - Safety Operational Intelligence Platform</span>
+                        </div>
+                    </div>
+
+                    <ul class="navbar-nav ml-auto">
+                        <li class="nav-item no-arrow mr-2 d-none d-md-flex align-items-center">
+                            <button type="button" id="btnTopbarTheme" class="btn rm-topbar-theme-btn" title="Ganti tema dashboard">
+                                <i class="fas fa-palette mr-1"></i><span>Industrial Teal</span>
+                            </button>
+                        </li>
+                        <li class="nav-item dropdown no-arrow">
+                            <a class="nav-link dropdown-toggle" href="#" id="userDropdown" role="button" data-toggle="dropdown" aria-haspopup="true" aria-expanded="false">
+                                <span class="mr-2 d-none d-lg-inline text-gray-700 small font-weight-bold">Administrator</span>
+                                <img class="img-profile rounded-circle" src="~/img/indexim-mark.svg" alt="System Integration" />
+                            </a>
+                        </li>
+                    </ul>
+                </nav>
+
+                <div class="container-fluid">
+                    @RenderBody()
+                </div>
+            </div>
+
+            <footer class="sticky-footer rm-footer">
+                <div class="container my-auto">
+                    <div class="copyright text-center my-auto">
+                        <span>&copy; @DateTime.Now.Year Indexim Data Core</span>
+                        <div class="rm-credit-line">PT INDEXIM COALINDO - System Integration Department</div>
+                    </div>
+                </div>
+            </footer>
+        </div>
+    </div>
+
+    <a class="scroll-to-top rounded" href="#page-top">
+        <i class="fas fa-angle-up"></i>
+    </a>
+
+    <script src="https://code.jquery.com/jquery-3.7.1.min.js" integrity="sha256-/JqT3SQfawRcv/BIHPThkBvs0OEvtFFmqPF/lYI/Cxo=" crossorigin="anonymous"></script>
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@4.6.2/dist/js/bootstrap.bundle.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jquery-easing/1.4.1/jquery.easing.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/startbootstrap-sb-admin-2@4.1.4/js/sb-admin-2.min.js"></script>
+    <script src="~/js/site.js" asp-append-version="true"></script>
+    <script>
+        (() => {
+            const btn = document.getElementById('btnTopbarTheme');
+            if (!btn) return;
+            const key = 'kta_dashboard_theme';
+            const themes = ['teal', 'blue', 'dark'];
+            const labels = { teal: 'Industrial Teal', blue: 'Executive Blue', dark: 'NOC Dark' };
+            const current = localStorage.getItem(key);
+            const active = themes.includes(current) ? current : 'teal';
+            btn.innerHTML = `<i class="fas fa-palette mr-1"></i><span>${labels[active]}</span>`;
+            btn.addEventListener('click', () => {
+                const currentTheme = localStorage.getItem(key);
+                const currentActive = themes.includes(currentTheme) ? currentTheme : 'teal';
+                const idx = themes.indexOf(currentActive);
+                const next = themes[(idx + 1) % themes.length];
+                localStorage.setItem(key, next);
+                window.location.reload();
+            });
+        })();
+    </script>
+    @await RenderSectionAsync("Scripts", required: false)
+</body>
+</html>

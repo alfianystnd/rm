@@ -1,0 +1,2246 @@
+@model RM.Models.HazardReportIndexViewModel
+@{
+    ViewData["Title"] = "Hazard Dashboard";
+    var startDateValue = Model.StartDate?.ToString("yyyy-MM-dd");
+    var endDateValue = Model.EndDate?.ToString("yyyy-MM-dd");
+
+    var monthlyLabels = System.Text.Json.JsonSerializer.Serialize(Model.MonthLabels);
+    var monthlyKondisi = System.Text.Json.JsonSerializer.Serialize(Model.MonthKondisi);
+    var monthlyTindakan = System.Text.Json.JsonSerializer.Serialize(Model.MonthTindakan);
+    var trendWeekLabels = System.Text.Json.JsonSerializer.Serialize(Model.WeekLabelsTrend);
+    var trendWeekKondisi = System.Text.Json.JsonSerializer.Serialize(Model.WeekKondisiTrend);
+    var trendWeekTindakan = System.Text.Json.JsonSerializer.Serialize(Model.WeekTindakanTrend);
+    var monthlyTargetValue = System.Text.Json.JsonSerializer.Serialize(Model.MonthlyTargetValue);
+    var weeklyTargetValue = System.Text.Json.JsonSerializer.Serialize(Model.WeeklyTargetValue);
+
+    var weekLabels = System.Text.Json.JsonSerializer.Serialize(Model.WeekFlowReport.Select(x => x.Label));
+    var weekOpenValues = System.Text.Json.JsonSerializer.Serialize(Model.WeekFlowReport.Select(x => x.Open));
+    var weekCloseValues = System.Text.Json.JsonSerializer.Serialize(Model.WeekFlowReport.Select(x => x.Close));
+
+    var statusLabels = System.Text.Json.JsonSerializer.Serialize(Model.StatusChart.Select(x => x.Label));
+    var statusValues = System.Text.Json.JsonSerializer.Serialize(Model.StatusChart.Select(x => x.Value));
+
+    var paretoLabels = System.Text.Json.JsonSerializer.Serialize(Model.HazardParetoReport.Select(x => x.Label));
+    var paretoValues = System.Text.Json.JsonSerializer.Serialize(Model.HazardParetoReport.Select(x => x.Value));
+    var paretoCumValues = System.Text.Json.JsonSerializer.Serialize(Model.HazardParetoReport.Select(x => x.CumulativePercent));
+
+    var deptPerfLabels = System.Text.Json.JsonSerializer.Serialize(Model.DepartmentPerformanceReport.Select(x => x.Label));
+    var deptPerfOpenValues = System.Text.Json.JsonSerializer.Serialize(Model.DepartmentPerformanceReport.Select(x => x.Open));
+    var deptPerfCloseValues = System.Text.Json.JsonSerializer.Serialize(Model.DepartmentPerformanceReport.Select(x => x.Close));
+
+    var companyLabels = System.Text.Json.JsonSerializer.Serialize(Model.CompanyChart.Select(x => x.Label));
+    var companyValues = System.Text.Json.JsonSerializer.Serialize(Model.CompanyChart.Select(x => x.Value));
+
+    var dangerLabels = System.Text.Json.JsonSerializer.Serialize(Model.DangerChart.Select(x => x.Label));
+    var dangerValues = System.Text.Json.JsonSerializer.Serialize(Model.DangerChart.Select(x => x.Value));
+
+    var areaLabels = System.Text.Json.JsonSerializer.Serialize(Model.AreaChart.Select(x => x.Label));
+    var areaValues = System.Text.Json.JsonSerializer.Serialize(Model.AreaChart.Select(x => x.Value));
+
+    var locationLabels = System.Text.Json.JsonSerializer.Serialize(Model.LocationChart.Select(x => x.Label));
+    var locationValues = System.Text.Json.JsonSerializer.Serialize(Model.LocationChart.Select(x => x.Value));
+
+    var hotspotLabels = System.Text.Json.JsonSerializer.Serialize(Model.LocationHotspotReport.Select(x => $"{x.Area} | {x.Label}"));
+    var hotspotOpenValues = System.Text.Json.JsonSerializer.Serialize(Model.LocationHotspotReport.Select(x => x.Open));
+    var hotspotHighValues = System.Text.Json.JsonSerializer.Serialize(Model.LocationHotspotReport.Select(x => x.HighRiskOpen));
+
+    var pjaLabels = System.Text.Json.JsonSerializer.Serialize(Model.PjaNotCloseReport.Select(x => x.PjaName));
+    var pjaNotCloseValues = System.Text.Json.JsonSerializer.Serialize(Model.PjaNotCloseReport.Select(x => x.TotalNotClose));
+    var agingLabels = System.Text.Json.JsonSerializer.Serialize(Model.AgingNotCloseChart.Select(x => x.Label));
+    var agingValues = System.Text.Json.JsonSerializer.Serialize(Model.AgingNotCloseChart.Select(x => x.Value));
+    var slaLabels = System.Text.Json.JsonSerializer.Serialize(Model.SlaComplianceChart.Select(x => x.Label));
+    var slaValues = System.Text.Json.JsonSerializer.Serialize(Model.SlaComplianceChart.Select(x => x.Value));
+    var deptTrendLabels = System.Text.Json.JsonSerializer.Serialize(Model.DeptWeeklyTrendReport.Select(x => x.Label));
+    var deptTrendCurrent = System.Text.Json.JsonSerializer.Serialize(Model.DeptWeeklyTrendReport.Select(x => x.CurrentWeek));
+    var deptTrendPrevious = System.Text.Json.JsonSerializer.Serialize(Model.DeptWeeklyTrendReport.Select(x => x.PreviousWeek));
+    var companyTrendLabels = System.Text.Json.JsonSerializer.Serialize(Model.CompanyWeeklyTrendReport.Select(x => x.Label));
+    var companyTrendCurrent = System.Text.Json.JsonSerializer.Serialize(Model.CompanyWeeklyTrendReport.Select(x => x.CurrentWeek));
+    var companyTrendPrevious = System.Text.Json.JsonSerializer.Serialize(Model.CompanyWeeklyTrendReport.Select(x => x.PreviousWeek));
+    var overduePicLabels = System.Text.Json.JsonSerializer.Serialize(Model.OverduePicReport.Select(x => x.PicName));
+    var overduePicOver14 = System.Text.Json.JsonSerializer.Serialize(Model.OverduePicReport.Select(x => x.Overdue14));
+    var overduePicOver7 = System.Text.Json.JsonSerializer.Serialize(Model.OverduePicReport.Select(x => x.Overdue7));
+    var baseIndexUrl = Url.Action("Index", "HazardReport") ?? "/HazardReport/Index";
+    var drilldownBase = System.Text.Json.JsonSerializer.Serialize(new
+    {
+        keyword = Model.Keyword,
+        filterHazardName = Model.FilterHazardName,
+        filterStatus = Model.FilterStatus,
+        filterArea = Model.FilterArea,
+        filterCompany = Model.FilterCompany,
+        filterDepartemen = Model.FilterDepartemen,
+        startDate = startDateValue,
+        endDate = endDateValue
+    });
+
+    var closeRateValue = System.Text.Json.JsonSerializer.Serialize(Model.CloseRate);
+    var openTrendDeltaValue = System.Text.Json.JsonSerializer.Serialize(Model.OpenTrendDeltaPercent);
+    var highPriorityOpenValue = System.Text.Json.JsonSerializer.Serialize(Model.HighPriorityOpen);
+    var narrativeSeed = System.Text.Json.JsonSerializer.Serialize(new
+    {
+        topHotspotArea = Model.LocationHotspotReport.FirstOrDefault()?.Area,
+        topHotspotLocation = Model.LocationHotspotReport.FirstOrDefault()?.Label,
+        topHotspotOpen = Model.LocationHotspotReport.FirstOrDefault()?.Open ?? 0,
+        topHotspotHigh = Model.LocationHotspotReport.FirstOrDefault()?.HighRiskOpen ?? 0,
+        pressuredDept = Model.DepartmentAlertReport.OrderBy(x => x.CloseRate).FirstOrDefault()?.Departemen,
+        pressuredDeptRate = Model.DepartmentAlertReport.OrderBy(x => x.CloseRate).FirstOrDefault()?.CloseRate ?? 0
+    });
+
+    var rangeLabel = $"{(Model.StartDate?.ToString("dd MMM yyyy") ?? "Awal Data")} - {(Model.EndDate?.ToString("dd MMM yyyy") ?? "Hari Ini")}";
+    var companyScope = string.IsNullOrWhiteSpace(Model.FilterCompany) ? "Semua Company" : Model.FilterCompany;
+    var picRiskGroups = Model.PicOpenRiskReport
+        .GroupBy(x => new { x.PicName, x.PicNik, x.Departemen, x.Company, x.TotalOpen })
+        .ToList();
+    var heatWeeks = Model.SlaHeatmapReport.Select(x => x.WeekLabel).Distinct().OrderBy(x => x).ToList();
+    var heatDept = Model.SlaHeatmapReport.Select(x => x.Departemen).Distinct().OrderBy(x => x).ToList();
+    var jumpKeywords = Model.PjaNotCloseReport.Select(x => x.PjaName)
+        .Concat(Model.DepartemenChart.Select(x => x.Label))
+        .Concat(Model.LocationChart.Select(x => x.Label))
+        .Concat(Model.LatestItems.Where(x => !string.IsNullOrWhiteSpace(x.Code)).Select(x => x.Code!))
+        .Where(x => !string.IsNullOrWhiteSpace(x))
+        .Distinct(StringComparer.OrdinalIgnoreCase)
+        .OrderBy(x => x)
+        .ToList();
+}
+
+<style>
+    .kta-v4 {
+        --rm-primary: #0f766e;
+        --rm-primary-2: #0ea5e9;
+        --rm-ink: #0f172a;
+        --rm-text: #0b1220;
+        --rm-muted: #334155;
+        --rm-border: #d8e2ef;
+        --rm-surface: #ffffff;
+        --rm-surface-soft: #f8fbff;
+        --rm-success: #10b981;
+        --rm-warning: #f59e0b;
+        --rm-danger: #dc2626;
+        --rm-info: #2563eb;
+    }
+
+    .kta-v4.kta-theme-blue {
+        --rm-primary: #1d4ed8;
+        --rm-primary-2: #38bdf8;
+        --rm-ink: #0b1b34;
+        --rm-text: #0b1220;
+        --rm-muted: #334155;
+        --rm-border: #d8e4f5;
+        --rm-surface: #ffffff;
+        --rm-surface-soft: #f5f8ff;
+        --rm-success: #16a34a;
+        --rm-warning: #f59e0b;
+        --rm-danger: #dc2626;
+        --rm-info: #2563eb;
+    }
+
+    .kta-v4.kta-theme-blue .kta-v4-hero {
+        background:
+            radial-gradient(circle at 90% 12%, rgba(56,189,248,.26), transparent 34%),
+            radial-gradient(circle at 9% 88%, rgba(59,130,246,.2), transparent 30%),
+            linear-gradient(132deg, #0a1730 0%, #123366 48%, #1d4ed8 100%) !important;
+    }
+
+    .kta-v4.kta-theme-dark {
+        --rm-primary: #14b8a6;
+        --rm-primary-2: #22d3ee;
+        --rm-ink: #020617;
+        --rm-text: #cbd5e1;
+        --rm-muted: #94a3b8;
+        --rm-border: #243244;
+        --rm-surface: #0b1220;
+        --rm-surface-soft: #111b2e;
+        --rm-success: #22c55e;
+        --rm-warning: #f59e0b;
+        --rm-danger: #ef4444;
+        --rm-info: #38bdf8;
+    }
+
+    .kta-v4.kta-theme-dark .kta-v4-hero {
+        background:
+            radial-gradient(circle at 90% 12%, rgba(34,211,238,.24), transparent 34%),
+            radial-gradient(circle at 9% 88%, rgba(20,184,166,.2), transparent 30%),
+            linear-gradient(132deg, #020617 0%, #082f49 48%, #0f766e 100%) !important;
+    }
+
+    .kta-v4.kta-theme-dark .kta-v4-board > header h2,
+    .kta-v4.kta-theme-dark .kta-v4-card-head h6,
+    .kta-v4.kta-theme-dark .kpi-card strong,
+    .kta-v4.kta-theme-dark .rm-mini-table tbody td,
+    .kta-v4.kta-theme-dark .kta-v4-field label {
+        color: #e2e8f0 !important;
+    }
+
+    .kta-v4.kta-theme-dark .kta-v4-board > header p,
+    .kta-v4.kta-theme-dark .kta-v4-card-head span,
+    .kta-v4.kta-theme-dark .kpi-card small,
+    .kta-v4.kta-theme-dark .kpi-card label {
+        color: #94a3b8 !important;
+    }
+
+    .kta-v4.kta-theme-dark .kta-v4-chart,
+    .kta-v4.kta-theme-dark .rm-mini-table thead tr,
+    .kta-v4.kta-theme-dark .rm-mini-table tbody tr,
+    .kta-v4.kta-theme-dark .kta-overdue-pill,
+    .kta-v4.kta-theme-dark .kta-command,
+    .kta-v4.kta-theme-dark .kta-meta-chip {
+        background: #0b1220 !important;
+        border-color: #243244 !important;
+        color: #cbd5e1 !important;
+    }
+
+    .kta-v4 .kta-v4-hero {
+        display: grid !important;
+        grid-template-columns: minmax(0, 1fr) 330px !important;
+        gap: 1rem !important;
+        border-radius: 1.15rem !important;
+        border: 1px solid rgba(148,163,184,.35) !important;
+        padding: 1.1rem 1.2rem !important;
+        background:
+            radial-gradient(circle at 93% 15%, rgba(56,189,248,.24), transparent 32%),
+            radial-gradient(circle at 8% 90%, rgba(20,184,166,.2), transparent 28%),
+            linear-gradient(130deg, #0a1726 0%, #0d3a53 46%, #0f766e 100%) !important;
+        box-shadow: 0 20px 46px rgba(15,23,42,.28) !important;
+    }
+
+    .kta-v4 .kta-v4-kicker {
+        display: inline-flex !important;
+        align-items: center !important;
+        gap: .38rem !important;
+        padding: .28rem .76rem !important;
+        border-radius: 999px !important;
+        border: 1px solid rgba(255,255,255,.34) !important;
+        background: linear-gradient(135deg, rgba(251,191,36,.24), rgba(245,158,11,.16)) !important;
+        color: #fef3c7 !important;
+        font-weight: 800 !important;
+        letter-spacing: .1em !important;
+        text-transform: uppercase !important;
+        font-size: .68rem !important;
+        text-shadow: 0 1px 0 rgba(0,0,0,.2) !important;
+    }
+
+    .kta-v4 .kta-v4-hero h1 {
+        margin: .42rem 0 .4rem !important;
+        font-size: 3.05rem !important;
+        line-height: 1.12 !important;
+        font-weight: 800 !important;
+        letter-spacing: -.02em !important;
+        background: linear-gradient(135deg, #ffffff 0%, #dbeafe 48%, #a5f3fc 100%) !important;
+        -webkit-background-clip: text !important;
+        background-clip: text !important;
+        -webkit-text-fill-color: transparent !important;
+        text-shadow: 0 8px 32px rgba(14,165,233,.18) !important;
+    }
+
+    .kta-v4 .kta-v4-hero p {
+        color: rgba(226,232,240,.96) !important;
+        font-size: 1.02rem !important;
+    }
+
+    .kta-v4 .kta-v4-logo-strip {
+        margin-top: .7rem !important;
+        display: flex !important;
+        flex-wrap: wrap !important;
+        gap: .45rem !important;
+    }
+
+    .kta-v4 .kta-v4-logo-chip {
+        display: inline-flex !important;
+        align-items: center !important;
+        gap: .45rem !important;
+        border: 1px solid rgba(148,163,184,.35) !important;
+        border-radius: .7rem !important;
+        padding: .35rem .5rem !important;
+        background: rgba(15,23,42,.35) !important;
+        color: #e2e8f0 !important;
+    }
+
+    .kta-v4 .kta-v4-logo-chip img {
+        width: 1.1rem !important;
+        height: 1.1rem !important;
+        border-radius: .35rem !important;
+        background: #ffffff !important;
+        padding: 2px !important;
+    }
+
+    .kta-v4 .kta-v4-logo-chip b {
+        font-size: .72rem !important;
+        font-weight: 700 !important;
+        line-height: 1.1 !important;
+    }
+
+    .kta-v4 .kta-v4-logo-chip span {
+        display: block !important;
+        font-size: .64rem !important;
+        color: #93c5fd !important;
+        line-height: 1.05 !important;
+    }
+
+    .kta-v4 .kta-v4-hero-meta span {
+        color: #dbeafe !important;
+        border-color: rgba(147,197,253,.34) !important;
+        background: rgba(15,23,42,.24) !important;
+    }
+
+    .kta-v4 .kta-v4-hero-right article {
+        border: 1px solid rgba(148, 163, 184, .38) !important;
+        background: linear-gradient(145deg, rgba(15,23,42,.42), rgba(15,118,110,.24)) !important;
+        box-shadow: inset 0 1px 0 rgba(255,255,255,.08) !important;
+    }
+
+    .kta-v4 .kta-v4-hero-right label {
+        color: rgba(186,230,253,.9) !important;
+    }
+
+    .kta-v4 .kta-v4-hero-right strong {
+        color: #ffffff !important;
+    }
+
+    .kta-v4 .kta-v4-filter {
+        border-radius: 1rem !important;
+        border: 1px solid var(--rm-border) !important;
+        background: linear-gradient(180deg, var(--rm-surface), var(--rm-surface-soft)) !important;
+        box-shadow: 0 18px 40px rgba(15,23,42,.08) !important;
+    }
+
+    .kta-v4 .kta-v4-filter-grid {
+        display: grid !important;
+        grid-template-columns: repeat(12, minmax(0, 1fr)) !important;
+        gap: .58rem !important;
+    }
+
+    .kta-v4 .kta-v4-field label {
+        display: block !important;
+        margin-bottom: .28rem !important;
+        font-size: .68rem !important;
+        text-transform: uppercase !important;
+        letter-spacing: .08em !important;
+        color: #1f2937 !important;
+        font-weight: 700 !important;
+    }
+
+    .kta-v4 .kta-span-2 { grid-column: span 2 !important; }
+    .kta-v4 .kta-span-3 { grid-column: span 3 !important; }
+    .kta-v4 .kta-span-5 { grid-column: span 5 !important; }
+
+    .kta-v4 .kta-v4-filter-grid .rm-search-input,
+    .kta-v4 .kta-v4-filter-grid .rm-select,
+    .kta-v4 .kta-v4-filter-grid .rm-input {
+        height: 2.5rem !important;
+        border-radius: .68rem !important;
+        border: 1px solid var(--rm-border) !important;
+        background: var(--rm-surface) !important;
+        font-size: .89rem !important;
+    }
+
+    .kta-v4 .kta-v4-actions {
+        display: grid !important;
+        grid-template-columns: 1fr auto auto !important;
+        gap: .5rem !important;
+    }
+
+    .kta-v4 .kta-v4-actions .btn {
+        height: 2.5rem !important;
+        border-radius: .7rem !important;
+        font-size: .85rem !important;
+        font-weight: 700 !important;
+    }
+
+    .kta-v4 .rm-btn-filter {
+        background: linear-gradient(135deg, var(--rm-primary), var(--rm-primary-2)) !important;
+        border: none !important;
+        color: #fff !important;
+    }
+
+    .kta-v4 .rm-btn-secondary {
+        background: #eef5fb !important;
+        border: 1px solid var(--rm-border) !important;
+        color: var(--rm-text) !important;
+    }
+
+    .kta-v4 .kta-v4-btn-detail {
+        background: linear-gradient(135deg, var(--rm-ink), #1f3a5a) !important;
+        border: 1px solid var(--rm-ink) !important;
+        color: #fff !important;
+    }
+
+    .kta-v4 .kta-v4-kpi {
+        display: grid !important;
+        grid-template-columns: repeat(6, minmax(0, 1fr)) !important;
+        gap: .6rem !important;
+    }
+
+    .kta-v4 .kta-v4-kpi .kpi-card {
+        position: relative !important;
+        overflow: hidden !important;
+        border: 1px solid var(--rm-border) !important;
+        border-radius: .95rem !important;
+        background: linear-gradient(180deg, var(--rm-surface), var(--rm-surface-soft)) !important;
+        box-shadow: 0 12px 28px rgba(15, 23, 42, .07) !important;
+        padding: .7rem .78rem !important;
+        min-height: 92px !important;
+    }
+
+    .kta-v4 .kta-v4-kpi .kpi-card::before {
+        content: "" !important;
+        position: absolute !important;
+        left: 0 !important;
+        top: 0 !important;
+        bottom: 0 !important;
+        width: 4px !important;
+        background: #64748b !important;
+    }
+
+    .kta-v4 .kta-v4-kpi .kpi-total::before { background: var(--rm-info) !important; }
+    .kta-v4 .kta-v4-kpi .kpi-close::before { background: var(--rm-success) !important; }
+    .kta-v4 .kta-v4-kpi .kpi-open::before { background: var(--rm-danger) !important; }
+    .kta-v4 .kta-v4-kpi .kpi-avg::before { background: var(--rm-primary) !important; }
+    .kta-v4 .kta-v4-kpi .kpi-area::before { background: #0891b2 !important; }
+    .kta-v4 .kta-v4-kpi .kpi-lokasi::before { background: #475569 !important; }
+
+    .kta-v4 .kta-v4-kpi .kpi-card label {
+        display: block !important;
+        margin: 0 !important;
+        color: #334155 !important;
+        font-size: .67rem !important;
+        font-weight: 700 !important;
+        letter-spacing: .08em !important;
+        text-transform: uppercase !important;
+    }
+
+    .kta-v4 .kta-v4-kpi .kpi-card strong {
+        display: block !important;
+        margin-top: .12rem !important;
+        color: #0f172a !important;
+        font-size: 1.24rem !important;
+        font-weight: 800 !important;
+        line-height: 1.2 !important;
+    }
+
+    .kta-v4 .kta-v4-kpi .kpi-card small {
+        display: block !important;
+        margin-top: .08rem !important;
+        color: #1f2937 !important;
+        font-size: .74rem !important;
+        line-height: 1.35 !important;
+    }
+
+    .kta-v4 .kpi-head {
+        display: flex !important;
+        align-items: center !important;
+        gap: .5rem !important;
+        margin-bottom: .12rem !important;
+    }
+
+    .kta-v4 .kpi-icon {
+        width: 1.6rem !important;
+        height: 1.6rem !important;
+        border-radius: .5rem !important;
+        display: inline-flex !important;
+        align-items: center !important;
+        justify-content: center !important;
+        font-size: .78rem !important;
+        color: #fff !important;
+        box-shadow: 0 6px 14px rgba(15,23,42,.16) !important;
+    }
+
+    .kta-v4 .kpi-total .kpi-icon { background: linear-gradient(135deg, #2563eb, #0ea5e9) !important; }
+    .kta-v4 .kpi-close .kpi-icon { background: linear-gradient(135deg, #16a34a, #10b981) !important; }
+    .kta-v4 .kpi-open .kpi-icon { background: linear-gradient(135deg, #dc2626, #f97316) !important; }
+    .kta-v4 .kpi-avg .kpi-icon { background: linear-gradient(135deg, #0f766e, #14b8a6) !important; }
+    .kta-v4 .kpi-area .kpi-icon { background: linear-gradient(135deg, #0e7490, #06b6d4) !important; }
+    .kta-v4 .kpi-lokasi .kpi-icon { background: linear-gradient(135deg, #334155, #64748b) !important; }
+
+    .kta-v4 .kta-alert-summary {
+        display: grid !important;
+        grid-template-columns: repeat(4, minmax(0, 1fr)) !important;
+        gap: .55rem !important;
+        margin-bottom: .7rem !important;
+    }
+
+    .kta-v4 .kta-alert-item {
+        border: 1px solid #fecaca !important;
+        border-radius: .8rem !important;
+        background: linear-gradient(180deg, #fff, #fff5f5) !important;
+        padding: .5rem .62rem !important;
+    }
+
+    .kta-v4 .kta-alert-item label {
+        margin: 0 !important;
+        font-size: .64rem !important;
+        text-transform: uppercase !important;
+        color: #7f1d1d !important;
+        letter-spacing: .07em !important;
+        font-weight: 800 !important;
+    }
+
+    .kta-v4 .kta-alert-item strong {
+        display: block !important;
+        font-size: 1.06rem !important;
+        color: #991b1b !important;
+        margin-top: .05rem !important;
+        line-height: 1.1 !important;
+    }
+
+    .kta-v4 .kta-alert-item small {
+        display: block !important;
+        color: #b91c1c !important;
+        font-size: .72rem !important;
+    }
+
+    .kta-v4 .kta-trend-head {
+        display: flex !important;
+        align-items: flex-start !important;
+        justify-content: space-between !important;
+        gap: .6rem !important;
+    }
+
+    .kta-v4 .kta-trend-toggle {
+        display: inline-flex !important;
+        gap: .32rem !important;
+        padding: .23rem !important;
+        border: 1px solid #d4ddea !important;
+        border-radius: .66rem !important;
+        background: #f8fafc !important;
+    }
+
+    .kta-v4 .kta-trend-toggle button {
+        border: 0 !important;
+        background: transparent !important;
+        color: #475569 !important;
+        font-size: .72rem !important;
+        font-weight: 700 !important;
+        border-radius: .48rem !important;
+        padding: .32rem .62rem !important;
+        cursor: pointer !important;
+    }
+
+    .kta-v4 .kta-trend-toggle button.is-active {
+        background: linear-gradient(135deg, #0f766e, #0ea5e9) !important;
+        color: #fff !important;
+        box-shadow: 0 8px 16px rgba(14,116,144,.24) !important;
+    }
+
+    .kta-v4 .kta-trend-insight {
+        margin-top: .5rem !important;
+        border: 1px solid #d4ddea !important;
+        border-radius: .68rem !important;
+        background: linear-gradient(180deg, #f8fbff, #ffffff) !important;
+        padding: .46rem .58rem !important;
+        font-size: .78rem !important;
+        color: #334155 !important;
+    }
+
+    .kta-v4 .kta-trend-insight .is-up { color: #166534 !important; font-weight: 700 !important; }
+    .kta-v4 .kta-trend-insight .is-down { color: #b91c1c !important; font-weight: 700 !important; }
+    .kta-v4 .kta-trend-insight .is-flat { color: #92400e !important; font-weight: 700 !important; }
+
+    .kta-v4 .kta-overdue-meta {
+        display: flex !important;
+        flex-wrap: wrap !important;
+        gap: .45rem !important;
+        margin: .2rem 0 .55rem !important;
+    }
+
+    .kta-v4 .kta-overdue-pill {
+        display: inline-flex !important;
+        align-items: center !important;
+        gap: .42rem !important;
+        border: 1px solid #dbe4ef !important;
+        border-radius: .62rem !important;
+        background: #f8fbff !important;
+        color: #334155 !important;
+        padding: .32rem .52rem !important;
+        font-size: .73rem !important;
+        font-weight: 600 !important;
+    }
+
+    .kta-v4 .kta-overdue-dot {
+        width: .58rem !important;
+        height: .58rem !important;
+        border-radius: 999px !important;
+        display: inline-block !important;
+    }
+
+    .kta-v4 .kta-overdue-dot-red { background: #dc2626 !important; }
+    .kta-v4 .kta-overdue-dot-amber { background: #f59e0b !important; }
+    .kta-v4 .kta-overdue-dot-green { background: #16a34a !important; }
+
+    .kta-v4-fs-btn {
+        position: fixed !important;
+        right: 1rem !important;
+        bottom: 1rem !important;
+        z-index: 1060 !important;
+        border: 1px solid rgba(15,23,42,.18) !important;
+        border-radius: 999px !important;
+        background: linear-gradient(135deg, #0f172a, #0f766e) !important;
+        color: #fff !important;
+        box-shadow: 0 16px 30px rgba(15,23,42,.3) !important;
+        padding: .58rem .9rem !important;
+        font-size: .78rem !important;
+        font-weight: 700 !important;
+        letter-spacing: .02em !important;
+        display: inline-flex !important;
+        align-items: center !important;
+        gap: .45rem !important;
+        cursor: pointer !important;
+        transition: transform .16s ease, box-shadow .16s ease, filter .16s ease !important;
+    }
+
+    .kta-v4-fs-btn:hover {
+        transform: translateY(-2px) !important;
+        filter: brightness(1.03) !important;
+    }
+
+    .kta-v4-fs-btn.is-active {
+        background: linear-gradient(135deg, #1d4ed8, #0ea5e9) !important;
+    }
+
+    .kta-risk-stack {
+        display: flex !important;
+        flex-wrap: wrap !important;
+        gap: .28rem !important;
+    }
+
+    .kta-risk-stack .rm-danger-chip {
+        min-width: auto !important;
+        padding: .18rem .52rem !important;
+        font-size: .7rem !important;
+    }
+
+    .kta-row-critical {
+        background: linear-gradient(90deg, rgba(239,68,68,.14), rgba(239,68,68,.04)) !important;
+    }
+
+    .kta-row-warning {
+        background: linear-gradient(90deg, rgba(245,158,11,.16), rgba(245,158,11,.05)) !important;
+    }
+
+    .kta-v4 .kta-v4-board {
+        border: 1px solid var(--rm-border) !important;
+        border-radius: 1rem !important;
+        background: linear-gradient(180deg, var(--rm-surface), var(--rm-surface-soft)) !important;
+        box-shadow: 0 18px 38px rgba(15,23,42,.08) !important;
+        padding: .95rem !important;
+    }
+
+    .kta-v4 .kta-v4-board > header {
+        border-bottom: 1px solid #e5ecf6 !important;
+        padding-bottom: .62rem !important;
+        margin-bottom: .78rem !important;
+    }
+
+    .kta-v4 .kta-v4-board > header h2 {
+        margin: 0 0 .14rem !important;
+        color: #0f172a !important;
+        font-size: 1.05rem !important;
+        font-weight: 800 !important;
+    }
+
+    .kta-v4 .kta-v4-board > header p {
+        margin: 0 !important;
+        color: #1f2937 !important;
+        font-size: .82rem !important;
+    }
+
+    .kta-v4 .kta-v4-card {
+        border: 1px solid #dbe4ef !important;
+        border-radius: .94rem !important;
+        background: #ffffff !important;
+        box-shadow: 0 12px 28px rgba(15,23,42,.06) !important;
+        padding: .74rem !important;
+    }
+
+    .kta-v4 .kta-v4-card-head {
+        display: flex !important;
+        align-items: baseline !important;
+        justify-content: space-between !important;
+        margin-bottom: .58rem !important;
+    }
+
+    .kta-v4 .kta-v4-card-head h6 {
+        margin: 0 !important;
+        color: #0f172a !important;
+        font-size: .92rem !important;
+        font-weight: 800 !important;
+    }
+
+    .kta-v4 .kta-v4-card-head span {
+        color: #1f2937 !important;
+        font-size: .73rem !important;
+    }
+
+    .kta-v4 .kta-v4-chart {
+        position: relative !important;
+        border: 1px solid #edf2f8 !important;
+        border-radius: .72rem !important;
+        background: #ffffff !important;
+        padding: .45rem !important;
+        overflow: hidden !important;
+    }
+
+    .kta-v4 .kta-v4-chart canvas {
+        width: 100% !important;
+        height: 100% !important;
+    }
+
+    .kta-v4 .chart-xl { height: 300px !important; }
+    .kta-v4 .chart-lg { height: 262px !important; }
+    .kta-v4 .chart-md { height: 238px !important; }
+
+    .kta-v4 .kta-v4-loader {
+        position: absolute !important;
+        inset: .45rem !important;
+        border-radius: .58rem !important;
+        background: linear-gradient(100deg, rgba(241,245,249,.95) 0%, rgba(226,232,240,.66) 42%, rgba(241,245,249,.95) 100%) !important;
+        background-size: 220% 100% !important;
+        animation: ktaShimmerInline 1.15s linear infinite !important;
+        z-index: 2 !important;
+    }
+
+    .kta-v4 .kta-v4-chart.is-ready .kta-v4-loader {
+        opacity: 0 !important;
+        pointer-events: none !important;
+        transition: opacity .34s ease !important;
+    }
+
+    .kta-v4 .kta-v4-chart.is-empty canvas { display: none !important; }
+
+    .kta-v4 .kta-v4-chart.is-empty::after {
+        content: attr(data-empty) !important;
+        position: absolute !important;
+        inset: .45rem !important;
+        display: flex !important;
+        align-items: center !important;
+        justify-content: center !important;
+        text-align: center !important;
+        border-radius: .58rem !important;
+        border: 1px dashed #cbd5e1 !important;
+        background: #f8fafc !important;
+        color: #334155 !important;
+        font-size: .8rem !important;
+    }
+
+    .kta-v4 .table thead th {
+        color: #0b1220 !important;
+        font-weight: 800 !important;
+    }
+
+    .kta-v4 .table tbody td,
+    .kta-v4 .table tbody th,
+    .kta-v4 .rm-mini-table tbody td {
+        color: #111827 !important;
+        font-weight: 500 !important;
+    }
+
+    .kta-v4 .kta-command {
+        position: sticky !important;
+        top: .55rem !important;
+        z-index: 35 !important;
+        border: 1px solid #d6e1ee !important;
+        background: linear-gradient(180deg, #ffffff, #f8fbff) !important;
+        box-shadow: 0 14px 30px rgba(15,23,42,.1) !important;
+    }
+
+    .kta-v4 .kta-command-meta {
+        display: flex !important;
+        flex-wrap: wrap !important;
+        gap: .42rem !important;
+        padding: .75rem .95rem 0 !important;
+    }
+
+    .kta-v4 .kta-meta-chip {
+        border: 1px solid #d7e1ef !important;
+        border-radius: 999px !important;
+        background: #fff !important;
+        color: #334155 !important;
+        padding: .26rem .56rem !important;
+        font-size: .73rem !important;
+        font-weight: 600 !important;
+    }
+
+    .kta-v4 .kta-command-tools {
+        display: flex !important;
+        gap: .5rem !important;
+        align-items: end !important;
+    }
+
+    .kta-v4 .kta-quick-jump {
+        min-width: 260px !important;
+    }
+
+    .kta-v4 .kta-narrative {
+        border: 1px solid #dbe4ef !important;
+        border-radius: 1rem !important;
+        background: linear-gradient(145deg, #0f172a, #134e4a) !important;
+        color: #e2e8f0 !important;
+        padding: .9rem !important;
+        box-shadow: 0 18px 36px rgba(15,23,42,.23) !important;
+    }
+
+    .kta-v4 .kta-narrative h2 {
+        margin: 0 0 .15rem !important;
+        color: #f8fafc !important;
+        font-size: 1.02rem !important;
+    }
+
+    .kta-v4 .kta-narrative p {
+        margin: 0 0 .5rem !important;
+        color: #cbd5e1 !important;
+        font-size: .82rem !important;
+    }
+
+    .kta-v4 .kta-narrative ul {
+        margin: 0 !important;
+        padding-left: 1rem !important;
+    }
+
+    .kta-v4 .kta-narrative li {
+        margin-bottom: .36rem !important;
+        font-size: .82rem !important;
+        line-height: 1.35 !important;
+    }
+
+    .kta-v4 .kta-heatmap-wrap { overflow: auto !important; }
+    .kta-v4 .kta-heatmap {
+        width: 100% !important;
+        border-collapse: separate !important;
+        border-spacing: 6px !important;
+        min-width: 820px !important;
+    }
+
+    .kta-v4 .kta-heatmap th {
+        font-size: .72rem !important;
+        color: #475569 !important;
+        font-weight: 700 !important;
+        white-space: nowrap !important;
+    }
+
+    .kta-v4 .kta-heatmap td {
+        text-align: center !important;
+        border-radius: .56rem !important;
+        padding: .42rem .32rem !important;
+        font-size: .72rem !important;
+        font-weight: 700 !important;
+        color: #0f172a !important;
+    }
+
+    .kta-v4 .heat-l0 { background: #ecfeff !important; }
+    .kta-v4 .heat-l1 { background: #bbf7d0 !important; }
+    .kta-v4 .heat-l2 { background: #fde68a !important; }
+    .kta-v4 .heat-l3 { background: #fdba74 !important; }
+    .kta-v4 .heat-l4 { background: #fca5a5 !important; }
+    .kta-v4 .heat-l5 { background: #ef4444 !important; color: #fff !important; }
+
+    body.kta-tv-mode .rm-sidebar,
+    body.kta-tv-mode .rm-footer,
+    body.kta-tv-mode .rm-topbar-subtitle,
+    body.kta-tv-mode .kta-v4-filter,
+    body.kta-tv-mode .kta-v4-board-detail { display: none !important; }
+
+    body.kta-tv-mode .kta-v4 { font-size: 1.08rem !important; }
+    body.kta-tv-mode .kta-v4 .kta-v4-hero h1 { font-size: 3.35rem !important; }
+    body.kta-tv-mode .kta-v4 .chart-xl, body.kta-tv-mode .kta-v4 .chart-lg, body.kta-tv-mode .kta-v4 .chart-md { height: 320px !important; }
+
+    .kta-fs-scroll-host:fullscreen {
+        overflow: auto !important;
+        height: 100vh !important;
+        width: 100vw !important;
+        background: #f3f6fb !important;
+    }
+
+    @@keyframes ktaShimmerInline {
+        from { background-position: 200% 0; }
+        to { background-position: -200% 0; }
+    }
+
+    @@media (max-width: 1200px) {
+        .kta-v4 .kta-v4-hero { grid-template-columns: 1fr !important; }
+        .kta-v4 .kta-span-2, .kta-v4 .kta-span-3, .kta-v4 .kta-span-5 { grid-column: span 6 !important; }
+        .kta-v4 .kta-v4-kpi { grid-template-columns: repeat(3, minmax(0, 1fr)) !important; }
+        .kta-v4 .kta-alert-summary { grid-template-columns: repeat(2, minmax(0, 1fr)) !important; }
+        .kta-v4 .kta-command-tools { width: 100% !important; }
+    }
+
+    @@media (max-width: 992px) {
+        .kta-v4 .kta-span-2, .kta-v4 .kta-span-3, .kta-v4 .kta-span-5 { grid-column: span 12 !important; }
+        .kta-v4 .kta-v4-kpi { grid-template-columns: repeat(2, minmax(0, 1fr)) !important; }
+        .kta-v4 .chart-xl, .kta-v4 .chart-lg, .kta-v4 .chart-md { height: 248px !important; }
+        .kta-v4 .kta-trend-head { flex-direction: column !important; align-items: stretch !important; }
+        .kta-v4 .kta-command-tools { flex-wrap: wrap !important; align-items: stretch !important; }
+        .kta-v4 .kta-quick-jump { min-width: 100% !important; }
+    }
+
+    @@media (max-width: 640px) {
+        .kta-v4 .kta-v4-kpi { grid-template-columns: 1fr !important; }
+        .kta-v4 .kta-alert-summary { grid-template-columns: 1fr !important; }
+    }
+</style>
+
+<div class="kta-v4">
+    <section class="kta-v4-hero mb-4">
+        <div class="kta-v4-hero-left">
+            <span class="kta-v4-kicker">KTA SAFETY INTELLIGENCE</span>
+            <h1>Hazard Dashboard</h1>
+            <p>Pusat analitik terpadu untuk memantau temuan <strong>Kondisi Tidak Aman</strong> dan <strong>Tindakan Tidak Aman</strong> dari <code>public.vw_hazardreportdetail</code>.</p>
+            <div class="kta-v4-hero-meta">
+                <span><i class="fas fa-calendar-alt"></i> @rangeLabel</span>
+                <span><i class="fas fa-building"></i> @companyScope</span>
+                <span><i class="fas fa-clock"></i> Pembaruan terakhir @(Model.LastUpdateDate?.ToString("dd MMM yyyy") ?? "N/A")</span>
+            </div>
+            <div class="kta-v4-logo-strip">
+                <div class="kta-v4-logo-chip">
+                    <img src="~/img/indexim-mark.svg" alt="System Integration" />
+                    <div><b>System Integration</b><span>Technology Office</span></div>
+                </div>
+                <div class="kta-v4-logo-chip">
+                    <img src="~/img/indexim-mark.svg" alt="PT INDEXIM COALINDO" />
+                    <div><b>PT INDEXIM COALINDO</b><span>Powered Dashboard</span></div>
+                </div>
+            </div>
+        </div>
+        <div class="kta-v4-hero-right">
+            <article>
+                <label>Total KTA</label>
+                <strong>@Model.TotalCount.ToString("N0")</strong>
+            </article>
+            <article>
+                <label>Persentase Selesai</label>
+                <strong>@Model.CloseRate.ToString("0.0")%</strong>
+            </article>
+            <article>
+                <label>Backlog Terbuka</label>
+                <strong>@Model.TotalOpen.ToString("N0")</strong>
+            </article>
+        </div>
+    </section>
+
+    @if (ViewData["DbError"] != null)
+    {
+        <div class="alert rm-alert-danger d-flex align-items-center mb-4" role="alert">
+            <i class="fas fa-circle-xmark mr-2"></i>
+            <span>@ViewData["DbError"]</span>
+        </div>
+    }
+
+    <section class="card kta-v4-filter kta-command mb-4">
+        <div class="card-body">
+            <div class="kta-command-meta">
+                <span class="kta-meta-chip"><i class="fas fa-building mr-1"></i>Company: @(string.IsNullOrWhiteSpace(Model.FilterCompany) ? "Semua" : Model.FilterCompany)</span>
+                <span class="kta-meta-chip"><i class="fas fa-calendar-alt mr-1"></i>Range: @rangeLabel</span>
+                <span class="kta-meta-chip"><i class="fas fa-filter mr-1"></i>Status: @(string.IsNullOrWhiteSpace(Model.FilterStatus) ? "Semua" : Model.FilterStatus)</span>
+                <span class="kta-meta-chip"><i class="fas fa-diagram-project mr-1"></i>Dept: @(string.IsNullOrWhiteSpace(Model.FilterDepartemen) ? "Semua" : Model.FilterDepartemen)</span>
+            </div>
+            <form method="get" asp-controller="HazardReport" asp-action="Dashboard" class="kta-v4-filter-grid">
+                <div class="kta-v4-field kta-span-3">
+                    <label>Keyword</label>
+                    <div class="rm-search-wrap">
+                        <i class="fas fa-search rm-search-icon"></i>
+                        <input type="text" name="keyword" value="@Model.Keyword" class="form-control rm-search-input" placeholder="Cari judul, kode, lokasi, nama..." />
+                    </div>
+                </div>
+                <div class="kta-v4-field kta-span-2">
+                    <label>Jenis KTA</label>
+                    <select name="filterHazardName" class="form-control rm-select">
+                        <option value="">Semua KTA</option>
+                        <option value="Kondisi Tidak Aman" selected="@(Model.FilterHazardName == "Kondisi Tidak Aman" ? "selected" : null)">Kondisi Tidak Aman</option>
+                        <option value="Tindakan Tidak Aman" selected="@(Model.FilterHazardName == "Tindakan Tidak Aman" ? "selected" : null)">Tindakan Tidak Aman</option>
+                    </select>
+                </div>
+                <div class="kta-v4-field kta-span-2">
+                    <label>Status</label>
+                    <select name="filterStatus" class="form-control rm-select">
+                        <option value="">Semua Status</option>
+                        @foreach (var s in Model.StatusOptions)
+                        {
+                            <option value="@s" selected="@(Model.FilterStatus == s ? "selected" : null)">@s</option>
+                        }
+                    </select>
+                </div>
+                <div class="kta-v4-field kta-span-2">
+                    <label>Area</label>
+                    <input type="text" name="filterArea" value="@Model.FilterArea" class="form-control rm-input" placeholder="Area..." />
+                </div>
+                <div class="kta-v4-field kta-span-3">
+                    <label>Company</label>
+                    <select name="filterCompany" class="form-control rm-select">
+                        <option value="">Semua Company</option>
+                        @foreach (var c in Model.CompanyOptions)
+                        {
+                            <option value="@c" selected="@(Model.FilterCompany == c ? "selected" : null)">@c</option>
+                        }
+                    </select>
+                </div>
+
+                <div class="kta-v4-field kta-span-3">
+                    <label>Departemen</label>
+                    <select name="filterDepartemen" class="form-control rm-select">
+                        <option value="">Semua Departemen</option>
+                        @foreach (var d in Model.DepartemenOptions)
+                        {
+                            <option value="@d" selected="@(Model.FilterDepartemen == d ? "selected" : null)">@d</option>
+                        }
+                    </select>
+                </div>
+                <div class="kta-v4-field kta-span-2">
+                    <label>Dari</label>
+                    <input type="date" name="startDate" value="@startDateValue" class="form-control rm-input" />
+                </div>
+                <div class="kta-v4-field kta-span-2">
+                    <label>Sampai</label>
+                    <input type="date" name="endDate" value="@endDateValue" class="form-control rm-input" />
+                </div>
+                <div class="kta-v4-field kta-span-5">
+                    <label>Aksi</label>
+                    <div class="kta-v4-actions">
+                        <button type="submit" class="btn rm-btn-filter"><i class="fas fa-filter mr-1"></i>Terapkan</button>
+                        <a asp-controller="HazardReport" asp-action="Dashboard" class="btn rm-btn-secondary">Reset</a>
+                        <a asp-controller="HazardReport" asp-action="Index"
+                           asp-route-keyword="@Model.Keyword"
+                           asp-route-filterHazardName="@Model.FilterHazardName"
+                           asp-route-filterStatus="@Model.FilterStatus"
+                           asp-route-filterArea="@Model.FilterArea"
+                           asp-route-filterCompany="@Model.FilterCompany"
+                           asp-route-filterDepartemen="@Model.FilterDepartemen"
+                           asp-route-startDate="@startDateValue"
+                           asp-route-endDate="@endDateValue"
+                           class="btn kta-v4-btn-detail"><i class="fas fa-table mr-1"></i>Detail Table</a>
+                    </div>
+                </div>
+
+                <div class="kta-v4-field kta-span-5">
+                    <label>Global Search + Quick Jump</label>
+                    <div class="kta-command-tools">
+                        <input id="globalQuickJump" list="jumpOptions" class="form-control rm-input kta-quick-jump" placeholder="Cari PIC / Departemen / Lokasi / Kode Temuan..." />
+                        <datalist id="jumpOptions">
+                            @foreach (var kw in jumpKeywords)
+                            {
+                                <option value="@kw"></option>
+                            }
+                        </datalist>
+                        <button type="button" id="btnQuickJump" class="btn rm-btn-filter"><i class="fas fa-location-arrow mr-1"></i>Lompat</button>
+                        <button type="button" id="btnSavePreset" class="btn rm-btn-secondary"><i class="fas fa-bookmark mr-1"></i>Simpan Preset</button>
+                        <button type="button" id="btnTvMode" class="btn kta-v4-btn-detail"><i class="fas fa-tv mr-1"></i>Mode TV / NOC</button>
+                    </div>
+                </div>
+            </form>
+        </div>
+    </section>
+
+    <section class="kta-v4-kpi mb-4 kta-rot-section" data-rot-name="KPI">
+        <article class="kpi-card kpi-total">
+            <div class="kpi-head"><span class="kpi-icon"><i class="fas fa-layer-group"></i></span><label>Total Temuan KTA</label></div>
+            <strong>@Model.TotalCount.ToString("N0")</strong><small>Scope filter aktif</small>
+        </article>
+        <article class="kpi-card kpi-close">
+            <div class="kpi-head"><span class="kpi-icon"><i class="fas fa-circle-check"></i></span><label>Temuan Selesai (Close)</label></div>
+            <strong>@Model.TotalClose.ToString("N0")</strong><small>Sudah ditindaklanjuti</small>
+        </article>
+        <article class="kpi-card kpi-open">
+            <div class="kpi-head"><span class="kpi-icon"><i class="fas fa-triangle-exclamation"></i></span><label>Backlog Terbuka (Open)</label></div>
+            <strong>@Model.TotalOpen.ToString("N0")</strong><small>Perlu tindak lanjut</small>
+        </article>
+        <article class="kpi-card kpi-avg">
+            <div class="kpi-head"><span class="kpi-icon"><i class="fas fa-gauge-high"></i></span><label>Kecepatan Temuan / Hari</label></div>
+            <strong>@Model.AvgPerDay.ToString("0.0")</strong><small>Rata-rata hari aktif</small>
+        </article>
+        <article class="kpi-card kpi-area">
+            <div class="kpi-head"><span class="kpi-icon"><i class="fas fa-map"></i></span><label>Cakupan Area</label></div>
+            <strong>@Model.TotalArea.ToString("N0")</strong><small>Area unik tercatat</small>
+        </article>
+        <article class="kpi-card kpi-lokasi">
+            <div class="kpi-head"><span class="kpi-icon"><i class="fas fa-location-dot"></i></span><label>Cakupan Lokasi</label></div>
+            <strong>@Model.TotalLokasi.ToString("N0")</strong><small>Lokasi unik tercatat</small>
+        </article>
+    </section>
+
+    <section class="kta-narrative mb-4 kta-rot-section" data-rot-name="Narasi Eksekutif">
+        <h2><i class="fas fa-brain mr-1"></i>Executive Narrative Panel</h2>
+        <p>Ringkasan otomatis kondisi operasional berdasarkan filter aktif.</p>
+        <ul id="executiveNarrativeList">
+            <li>Menghitung indikator risiko naik/turun...</li>
+            <li>Mengidentifikasi lokasi kritis...</li>
+            <li>Mengidentifikasi departemen tertekan...</li>
+        </ul>
+    </section>
+
+    <section class="kta-v4-board mb-4 kta-rot-section" data-rot-name="Perbandingan Periode">
+        <header>
+            <h2>Perbandingan Periode</h2>
+            <p>Bulan ini vs bulan lalu (sesuai filter aktif).</p>
+        </header>
+        <div class="row">
+            @if (!Model.KpiComparisonReport.Any())
+            {
+                <div class="col-12"><div class="alert alert-light mb-0">Data perbandingan periode belum tersedia.</div></div>
+            }
+            else
+            {
+                @foreach (var kpi in Model.KpiComparisonReport)
+                {
+                    var isUp = kpi.DeltaValue >= 0;
+                    var valueText = kpi.ValueFormat == "decimal" ? kpi.CurrentValue.ToString("0.0") : kpi.CurrentValue.ToString("N0");
+                    var prevText = kpi.ValueFormat == "decimal" ? kpi.PreviousValue.ToString("0.0") : kpi.PreviousValue.ToString("N0");
+                    <div class="col-xl-2 col-lg-4 col-md-6 mb-3">
+                        <div class="kpi-card">
+                            <label>@kpi.Metric</label>
+                            <strong>@valueText</strong>
+                            <small>Bulan lalu: @prevText</small>
+                            <small class="@(isUp ? "text-success" : "text-danger")">@((isUp ? "Naik" : "Turun")) @Math.Abs(kpi.DeltaPercent).ToString("0.0")%</small>
+                        </div>
+                    </div>
+                }
+            }
+        </div>
+    </section>
+
+    @if (Model.DepartmentAlertReport.Any())
+    {
+        var totalDeptMerah = Model.DepartmentAlertReport.Count;
+        var totalOpenMerah = Model.DepartmentAlertReport.Sum(x => x.Open);
+        var avgCloseRateMerah = Model.DepartmentAlertReport.Average(x => x.CloseRate);
+        var deptTerendah = Model.DepartmentAlertReport.OrderBy(x => x.CloseRate).First();
+        <section class="kta-v4-board mb-4 kta-rot-section" data-rot-name="Alert Departemen">
+            <header>
+                <h2>Alert Departemen Merah (Target Close Rate &lt; 75%)</h2>
+                <p>Daftar departemen berisiko dengan backlog tinggi dan performa close di bawah target SLA internal.</p>
+            </header>
+            <div class="kta-alert-summary">
+                <article class="kta-alert-item">
+                    <label><i class="fas fa-triangle-exclamation mr-1"></i>Departemen Merah</label>
+                    <strong>@totalDeptMerah.ToString("N0")</strong>
+                    <small>Unit di bawah ambang 75%</small>
+                </article>
+                <article class="kta-alert-item">
+                    <label><i class="fas fa-folder-open mr-1"></i>Total Open</label>
+                    <strong>@totalOpenMerah.ToString("N0")</strong>
+                    <small>Backlog belum close</small>
+                </article>
+                <article class="kta-alert-item">
+                    <label><i class="fas fa-chart-line mr-1"></i>Rata-rata Close Rate</label>
+                    <strong>@avgCloseRateMerah.ToString("0.0")%</strong>
+                    <small>Rata-rata departemen merah</small>
+                </article>
+                <article class="kta-alert-item">
+                    <label><i class="fas fa-bullseye mr-1"></i>Terendah Saat Ini</label>
+                    <strong>@deptTerendah.Departemen</strong>
+                    <small>Close rate @deptTerendah.CloseRate.ToString("0.0")%</small>
+                </article>
+            </div>
+            <div class="table-responsive kta-v4-table-scroll">
+                <table class="table rm-mini-table mb-0">
+                    <thead><tr><th>Departemen</th><th class="text-center">Open</th><th class="text-center">Close</th><th class="text-center">Total</th><th>Detail Risiko (hazard_danger_name)</th><th>Dominan</th><th class="text-center">Close Rate</th></tr></thead>
+                    <tbody>
+                        @foreach (var row in Model.DepartmentAlertReport)
+                        {
+                            <tr>
+                                <td><div class="rm-cell-title">@row.Departemen</div></td>
+                                <td class="text-center"><span class="rm-tag-open">@row.Open.ToString("N0")</span></td>
+                                <td class="text-center"><span class="rm-tag-close">@row.Close.ToString("N0")</span></td>
+                                <td class="text-center">@row.Total.ToString("N0")</td>
+                                <td>
+                                    <div class="kta-risk-stack">
+                                        @if (row.Kritis > 0)
+                                        {
+                                            <span class="rm-danger-chip rm-danger-critical">Kritis: @row.Kritis.ToString("N0")</span>
+                                        }
+                                        @if (row.Ekstrim > 0)
+                                        {
+                                            <span class="rm-danger-chip rm-danger-extreme">Ekstrim: @row.Ekstrim.ToString("N0")</span>
+                                        }
+                                        @if (row.Tinggi > 0)
+                                        {
+                                            <span class="rm-danger-chip rm-danger-high">Tinggi: @row.Tinggi.ToString("N0")</span>
+                                        }
+                                        @if (row.Sedang > 0)
+                                        {
+                                            <span class="rm-danger-chip rm-danger-medium">Sedang: @row.Sedang.ToString("N0")</span>
+                                        }
+                                        @if (row.Rendah > 0)
+                                        {
+                                            <span class="rm-danger-chip rm-danger-low">Rendah: @row.Rendah.ToString("N0")</span>
+                                        }
+                                    </div>
+                                </td>
+                                <td><span class="rm-danger-chip @GetDangerTagClass(row.DominantDanger)">@row.DominantDanger</span></td>
+                                <td class="text-center"><span class="rm-status-pill rm-status-open">@row.CloseRate.ToString("0.0")%</span></td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        </section>
+    }
+
+    <section class="kta-v4-board mb-4 kta-rot-section" data-rot-name="Analitik Eksekutif">
+        <header>
+            <h2>Analitik Eksekutif</h2>
+            <p>Sinyal operasional real-time untuk performa penyelesaian, tekanan backlog, hotspot, dan kepemilikan PIC.</p>
+        </header>
+
+        <div class="row">
+            <div class="col-xl-8 mb-3">
+                <div class="kta-v4-card h-100">
+                    <div class="kta-v4-card-head"><h6>Arus Terbuka vs Selesai (12 Minggu)</h6><span>Laju mingguan</span></div>
+                    <div class="kta-v4-chart chart-xl" data-empty="Data belum tersedia"><div class="kta-v4-loader"></div><canvas id="chartWeekFlow"></canvas></div>
+                </div>
+            </div>
+            <div class="col-xl-4 mb-3">
+                <div class="kta-v4-card h-100">
+                    <div class="kta-v4-card-head"><h6>Distribusi Status</h6><span>Terbuka, Selesai, Lainnya</span></div>
+                    <div class="kta-v4-chart chart-md" data-empty="Data belum tersedia"><div class="kta-v4-loader"></div><canvas id="chartStatus"></canvas></div>
+                </div>
+            </div>
+        </div>
+
+        <div class="row">
+            <div class="col-xl-6 mb-3">
+                <div class="kta-v4-card h-100">
+                    <div class="kta-v4-card-head kta-trend-head">
+                        <div>
+                            <h6>Tren KTA & Target Penyelesaian</h6>
+                            <span id="trendTitleSub">Bulanan · Kondisi vs Tindakan + garis target</span>
+                        </div>
+                        <div class="kta-trend-toggle" aria-label="Toggle granularitas tren">
+                            <button type="button" id="btnTrendMonthly" class="is-active">Bulanan</button>
+                            <button type="button" id="btnTrendWeekly">Mingguan</button>
+                        </div>
+                    </div>
+                    <div class="kta-v4-chart chart-lg" data-empty="Data belum tersedia"><div class="kta-v4-loader"></div><canvas id="chartMonthly"></canvas></div>
+                    <div class="kta-trend-insight" id="trendInsight">Insight otomatis belum tersedia.</div>
+                </div>
+            </div>
+            <div class="col-xl-6 mb-3">
+                <div class="kta-v4-card h-100">
+                    <div class="kta-v4-card-head"><h6>Pareto Jenis Bahaya</h6><span>Kontributor utama</span></div>
+                    <div class="kta-v4-chart chart-lg" data-empty="Data belum tersedia"><div class="kta-v4-loader"></div><canvas id="chartPareto"></canvas></div>
+                </div>
+            </div>
+        </div>
+
+        <div class="row">
+            <div class="col-xl-6 mb-3">
+                <div class="kta-v4-card h-100">
+                    <div class="kta-v4-card-head"><h6>Kinerja Departemen</h6><span>Terbuka vs Selesai</span></div>
+                    <div class="kta-v4-chart chart-lg" data-empty="Data belum tersedia"><div class="kta-v4-loader"></div><canvas id="chartDeptPerformance"></canvas></div>
+                </div>
+            </div>
+            <div class="col-xl-6 mb-3">
+                <div class="kta-v4-card h-100">
+                    <div class="kta-v4-card-head"><h6>Hotspot Terbuka per Lokasi</h6><span>Terbuka + risiko tinggi</span></div>
+                    <div class="kta-v4-chart chart-lg" data-empty="Data belum tersedia"><div class="kta-v4-loader"></div><canvas id="chartHotspot"></canvas></div>
+                </div>
+            </div>
+        </div>
+        <div class="row">
+            <div class="col-xl-12 mb-3">
+                <div class="kta-v4-card h-100">
+                    <div class="kta-v4-card-head"><h6>PIC PJA Belum Selesai Terbanyak</h6><span>Tekanan kepemilikan</span></div>
+                    <div class="kta-v4-chart chart-md" data-empty="Data belum tersedia"><div class="kta-v4-loader"></div><canvas id="chartPja"></canvas></div>
+                </div>
+            </div>
+        </div>
+
+        <div class="row">
+            <div class="col-xl-6 mb-3">
+                <div class="kta-v4-card h-100">
+                    <div class="kta-v4-card-head"><h6>Cakupan Area</h6><span>Area temuan teratas</span></div>
+                    <div class="kta-v4-chart chart-md" data-empty="Data belum tersedia"><div class="kta-v4-loader"></div><canvas id="chartArea"></canvas></div>
+                </div>
+            </div>
+            <div class="col-xl-6 mb-3">
+                <div class="kta-v4-card h-100">
+                    <div class="kta-v4-card-head"><h6>Cakupan Lokasi</h6><span>Lokasi temuan teratas</span></div>
+                    <div class="kta-v4-chart chart-md" data-empty="Data belum tersedia"><div class="kta-v4-loader"></div><canvas id="chartLocation"></canvas></div>
+                </div>
+            </div>
+        </div>
+
+        <div class="row">
+            <div class="col-xl-6 mb-3">
+                <div class="kta-v4-card h-100">
+                    <div class="kta-v4-card-head"><h6>Usia Temuan Belum Selesai</h6><span>Distribusi umur backlog</span></div>
+                    <div class="kta-v4-chart chart-md" data-empty="Data belum tersedia"><div class="kta-v4-loader"></div><canvas id="chartAging"></canvas></div>
+                </div>
+            </div>
+            <div class="col-xl-6 mb-3">
+                <div class="kta-v4-card h-100">
+                    <div class="kta-v4-card-head"><h6>Kepatuhan SLA Not-Close</h6><span>Dalam SLA vs melewati SLA</span></div>
+                    <div class="kta-v4-chart chart-md" data-empty="Data belum tersedia"><div class="kta-v4-loader"></div><canvas id="chartSla"></canvas></div>
+                </div>
+            </div>
+        </div>
+
+        <div class="row">
+            <div class="col-xl-6 mb-3">
+                <div class="kta-v4-card h-100">
+                    <div class="kta-v4-card-head"><h6>Tren Not-Close per Departemen</h6><span>Minggu ini vs minggu lalu</span></div>
+                    <div class="kta-v4-chart chart-md" data-empty="Data belum tersedia"><div class="kta-v4-loader"></div><canvas id="chartDeptTrend"></canvas></div>
+                </div>
+            </div>
+            <div class="col-xl-6 mb-3">
+                <div class="kta-v4-card h-100">
+                    <div class="kta-v4-card-head"><h6>Tren Not-Close per Company</h6><span>Minggu ini vs minggu lalu</span></div>
+                    <div class="kta-v4-chart chart-md" data-empty="Data belum tersedia"><div class="kta-v4-loader"></div><canvas id="chartCompanyTrend"></canvas></div>
+                </div>
+            </div>
+        </div>
+
+        <div class="row">
+            <div class="col-xl-12 mb-3">
+                <div class="kta-v4-card h-100">
+                    <div class="kta-v4-card-head">
+                        <h6><i class="fas fa-user-clock mr-1"></i>Top 10 PIC Overdue (SLA)</h6>
+                        <span>Melewati SLA 7/14 hari · Merah: &gt;14 hari, Kuning: &gt;7 hari</span>
+                    </div>
+                    @{
+                        var overdueTotal7 = Model.OverduePicReport.Sum(x => x.Overdue7);
+                        var overdueTotal14 = Model.OverduePicReport.Sum(x => x.Overdue14);
+                        var topOverduePic = Model.OverduePicReport.OrderByDescending(x => x.Overdue14).ThenByDescending(x => x.Overdue7).FirstOrDefault();
+                    }
+                    <div class="kta-overdue-meta">
+                        <span class="kta-overdue-pill"><span class="kta-overdue-dot kta-overdue-dot-red"></span>Total &gt;14 Hari: <strong>@overdueTotal14.ToString("N0")</strong></span>
+                        <span class="kta-overdue-pill"><span class="kta-overdue-dot kta-overdue-dot-amber"></span>Total &gt;7 Hari: <strong>@overdueTotal7.ToString("N0")</strong></span>
+                        @if (topOverduePic is not null)
+                        {
+                            <span class="kta-overdue-pill"><i class="fas fa-user text-danger"></i>PIC Tertinggi: <strong>@topOverduePic.PicName</strong> (@topOverduePic.Overdue14.ToString("N0"))</span>
+                        }
+                    </div>
+                    <div class="kta-v4-chart chart-md" data-empty="Data belum tersedia"><div class="kta-v4-loader"></div><canvas id="chartOverduePic"></canvas></div>
+                </div>
+            </div>
+        </div>
+
+        <div class="row">
+            <div class="col-xl-12 mb-3">
+                <div class="kta-v4-card h-100">
+                    <div class="kta-v4-card-head">
+                        <h6><i class="fas fa-table-cells-large mr-1"></i>Peta Keterlambatan SLA per Departemen (Mingguan)</h6>
+                        <span>Angka di setiap kotak = persen temuan <strong>Open</strong> yang melewati SLA &gt; 7 hari pada minggu tersebut.</span>
+                    </div>
+                    <div class="kta-overdue-meta">
+                        <span class="kta-overdue-pill"><span class="kta-overdue-dot kta-overdue-dot-green"></span>Hijau: rendah / terkendali</span>
+                        <span class="kta-overdue-pill"><span class="kta-overdue-dot kta-overdue-dot-amber"></span>Kuning: perlu perhatian</span>
+                        <span class="kta-overdue-pill"><span class="kta-overdue-dot kta-overdue-dot-red"></span>Merah: kritis / overdue tinggi</span>
+                    </div>
+                    <div class="kta-heatmap-wrap">
+                        @if (!heatDept.Any() || !heatWeeks.Any())
+                        {
+                            <div class="alert alert-light mb-0">Data heatmap belum tersedia.</div>
+                        }
+                        else
+                        {
+                            <table class="kta-heatmap">
+                                <thead>
+                                    <tr>
+                                        <th class="text-left">Departemen</th>
+                                        @foreach (var week in heatWeeks)
+                                        {
+                                            <th>@week</th>
+                                        }
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    @foreach (var dept in heatDept)
+                                    {
+                                        <tr>
+                                            <td class="text-left"><strong>@dept</strong></td>
+                                            @foreach (var week in heatWeeks)
+                                            {
+                                                var cell = Model.SlaHeatmapReport.FirstOrDefault(x => x.Departemen == dept && x.WeekLabel == week);
+                                                var rate = cell?.OverdueRate ?? 0;
+                                                var level = rate switch
+                                                {
+                                                    >= 80 => "heat-l5",
+                                                    >= 60 => "heat-l4",
+                                                    >= 40 => "heat-l3",
+                                                    >= 25 => "heat-l2",
+                                                    >= 10 => "heat-l1",
+                                                    _ => "heat-l0"
+                                                };
+                                                <td class="@level" title="Overdue @rate.ToString("0.0")% | @((cell?.OverdueCount ?? 0).ToString("N0"))/@((cell?.TotalOpen ?? 0).ToString("N0"))">
+                                                    @rate.ToString("0.0")%
+                                                </td>
+                                            }
+                                        </tr>
+                                    }
+                                </tbody>
+                            </table>
+                        }
+                    </div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <section class="kta-v4-board kta-v4-board-detail">
+        <header>
+            <h2>Laporan Detail</h2>
+            <p>Prioritas hazard, departemen/lokasi belum close, PIC PJA terbanyak, company response, dan latest findings.</p>
+        </header>
+
+        <div class="row">
+            <div class="col-xl-5 mb-3">
+                <div class="card rm-panel rm-report-card h-100">
+                    <div class="card-header rm-report-header"><h6 class="m-0">Hazard Danger Priority Detail</h6><span class="rm-chart-subtitle">Kritis ke rendah</span></div>
+                    <div class="card-body p-0">
+                        <div class="table-responsive kta-v4-table-scroll">
+                            <table class="table rm-mini-table mb-0">
+                                <thead><tr><th>Prioritas</th><th>Danger</th><th class="text-center">Open</th><th class="text-center">Close</th><th class="text-center">Open Rate</th></tr></thead>
+                                <tbody>
+                                    @if (!Model.DangerPriorityReport.Any())
+                                    {
+                                        <tr><td colspan="5" class="text-center text-muted py-4">Tidak ada data</td></tr>
+                                    }
+                                    else
+                                    {
+                                        @foreach (var row in Model.DangerPriorityReport)
+                                        {
+                                            <tr>
+                                                <td><span class="rm-priority-badge @GetPriorityBadgeClass(row.PriorityRank)">P@row.PriorityRank</span></td>
+                                                <td><div class="rm-cell-title">@row.DangerName</div><div class="rm-cell-sub">Total @row.Total.ToString("N0")</div></td>
+                                                <td class="text-center"><span class="rm-tag-open">@row.Open.ToString("N0")</span></td>
+                                                <td class="text-center"><span class="rm-tag-close">@row.Close.ToString("N0")</span></td>
+                                                <td class="text-center"><strong>@row.OpenRate.ToString("0.0")%</strong></td>
+                                            </tr>
+                                        }
+                                    }
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            <div class="col-xl-7 mb-3">
+                <div class="card rm-panel rm-report-card h-100">
+                    <div class="card-header rm-report-header"><h6 class="m-0">Departemen Belum Close & Lokasi</h6><span class="rm-chart-subtitle">Scope non-close</span></div>
+                    <div class="card-body p-0">
+                        <div class="table-responsive kta-v4-table-scroll">
+                            <table class="table rm-mini-table mb-0">
+                                <thead><tr><th>Departemen</th><th>Company</th><th>Area / Lokasi</th><th>Worst Danger</th><th class="text-center">Not Close</th><th class="text-center">Last Date</th></tr></thead>
+                                <tbody>
+                                    @if (!Model.OpenDeptLocationReport.Any())
+                                    {
+                                        <tr><td colspan="6" class="text-center text-muted py-4">Tidak ada data</td></tr>
+                                    }
+                                    else
+                                    {
+                                        @foreach (var row in Model.OpenDeptLocationReport)
+                                        {
+                                            <tr>
+                                                <td><div class="rm-cell-title">@row.Departemen</div></td>
+                                                <td><div class="rm-cell-title">@row.Company</div></td>
+                                                <td><div class="rm-cell-title">@row.Area</div><div class="rm-cell-sub">@row.Location</div></td>
+                                                <td><span class="rm-danger-chip @GetDangerTagClass(row.WorstDanger)">@row.WorstDanger</span></td>
+                                                <td class="text-center"><strong>@row.TotalNotClose.ToString("N0")</strong></td>
+                                                <td class="text-center">@row.LastDate?.ToString("dd MMM yyyy")</td>
+                                            </tr>
+                                        }
+                                    }
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="row">
+            <div class="col-xl-6 mb-3">
+                <div class="card rm-panel rm-report-card h-100">
+                    <div class="card-header rm-report-header"><h6 class="m-0">Departemen Paling Cepat (Take Up)</h6><span class="rm-chart-subtitle">Close rate tertinggi + backlog paling sehat</span></div>
+                    <div class="card-body p-0">
+                        <div class="table-responsive kta-v4-table-scroll">
+                            <table class="table rm-mini-table mb-0">
+                                <thead><tr><th>Departemen</th><th class="text-center">Close Rate</th><th class="text-center">Open</th><th class="text-center">Rata2 Umur Open</th><th class="text-center">Maks Umur Open</th></tr></thead>
+                                <tbody>
+                                    @if (!Model.FastestDepartmentTakeUpReport.Any())
+                                    {
+                                        <tr><td colspan="5" class="text-center text-muted py-4">Tidak ada data</td></tr>
+                                    }
+                                    else
+                                    {
+                                        @foreach (var row in Model.FastestDepartmentTakeUpReport)
+                                        {
+                                            <tr>
+                                                <td>
+                                                    <div class="rm-cell-title">@row.Departemen</div>
+                                                    <div class="rm-cell-sub">Total @row.Total.ToString("N0") | Close @row.Close.ToString("N0")</div>
+                                                </td>
+                                                <td class="text-center"><span class="rm-tag-close">@row.CloseRate.ToString("0.0")%</span></td>
+                                                <td class="text-center"><span class="rm-tag-open">@row.Open.ToString("N0")</span></td>
+                                                <td class="text-center"><strong>@row.AvgOpenAgeDays.ToString("0.0") hari</strong></td>
+                                                <td class="text-center">@row.MaxOpenAgeDays hari</td>
+                                            </tr>
+                                        }
+                                    }
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            <div class="col-xl-6 mb-3">
+                <div class="card rm-panel rm-report-card h-100">
+                    <div class="card-header rm-report-header"><h6 class="m-0">Departemen Paling Lambat (Take Up)</h6><span class="rm-chart-subtitle">Close rate terendah + backlog paling berat</span></div>
+                    <div class="card-body p-0">
+                        <div class="table-responsive kta-v4-table-scroll">
+                            <table class="table rm-mini-table mb-0">
+                                <thead><tr><th>Departemen</th><th class="text-center">Close Rate</th><th class="text-center">Open</th><th class="text-center">Rata2 Umur Open</th><th class="text-center">Maks Umur Open</th></tr></thead>
+                                <tbody>
+                                    @if (!Model.SlowestDepartmentTakeUpReport.Any())
+                                    {
+                                        <tr><td colspan="5" class="text-center text-muted py-4">Tidak ada data</td></tr>
+                                    }
+                                    else
+                                    {
+                                        @foreach (var row in Model.SlowestDepartmentTakeUpReport)
+                                        {
+                                            <tr>
+                                                <td>
+                                                    <div class="rm-cell-title">@row.Departemen</div>
+                                                    <div class="rm-cell-sub">Total @row.Total.ToString("N0") | Close @row.Close.ToString("N0")</div>
+                                                </td>
+                                                <td class="text-center"><span class="rm-tag-open">@row.CloseRate.ToString("0.0")%</span></td>
+                                                <td class="text-center"><span class="rm-tag-open">@row.Open.ToString("N0")</span></td>
+                                                <td class="text-center"><strong>@row.AvgOpenAgeDays.ToString("0.0") hari</strong></td>
+                                                <td class="text-center">@row.MaxOpenAgeDays hari</td>
+                                            </tr>
+                                        }
+                                    }
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="row">
+            <div class="col-xl-12 mb-3">
+                <div class="card rm-panel rm-report-card h-100">
+                    <div class="card-header rm-report-header"><h6 class="m-0">Top 10 PIC Overdue (SLA)</h6><span class="rm-chart-subtitle">Melewati SLA 7/14 hari | Merah: &gt;14 hari, Kuning: &gt;7 hari</span></div>
+                    <div class="card-body p-0">
+                        <div class="table-responsive kta-v4-table-scroll">
+                            <table class="table rm-mini-table mb-0">
+                                <thead><tr><th>PIC</th><th>Departemen</th><th>Company</th><th class="text-center">&gt;7 Hari</th><th class="text-center">&gt;14 Hari</th><th class="text-center">Rata2 Umur Open</th><th class="text-center">Maks Umur Open</th></tr></thead>
+                                <tbody>
+                                    @if (!Model.OverduePicReport.Any())
+                                    {
+                                        <tr><td colspan="7" class="text-center text-muted py-4">Tidak ada data overdue</td></tr>
+                                    }
+                                    else
+                                    {
+                                        @foreach (var row in Model.OverduePicReport)
+                                        {
+                                            var rowClass = row.Overdue14 > 0 ? "kta-row-critical" : (row.Overdue7 > 0 ? "kta-row-warning" : "");
+                                            <tr class="@rowClass">
+                                                <td>
+                                                    <div class="rm-cell-title">@row.PicName</div>
+                                                    <div class="rm-cell-sub">@row.PicNik | Total open @row.TotalOpen.ToString("N0")</div>
+                                                </td>
+                                                <td><div class="rm-cell-title">@row.Departemen</div></td>
+                                                <td><div class="rm-cell-title">@row.Company</div></td>
+                                                <td class="text-center"><span class="rm-tag-open">@row.Overdue7.ToString("N0")</span></td>
+                                                <td class="text-center"><span class="rm-status-pill rm-status-open">@row.Overdue14.ToString("N0")</span></td>
+                                                <td class="text-center">@row.AvgOpenAgeDays.ToString("0.0") hari</td>
+                                                <td class="text-center">@row.MaxOpenAgeDays hari</td>
+                                            </tr>
+                                        }
+                                    }
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            <div class="col-xl-12 mb-3">
+                <div class="card rm-panel rm-report-card h-100">
+                    <div class="card-header rm-report-header"><h6 class="m-0">Risiko Open per PIC (Hazard Danger)</h6><span class="rm-chart-subtitle">Merah: dominan Kritis/Ekstrim | Kuning: dominan Tinggi</span></div>
+                    <div class="card-body p-0">
+                        <div class="table-responsive kta-v4-table-scroll">
+                            <table class="table rm-mini-table mb-0">
+                                <thead><tr><th>PIC</th><th>Departemen</th><th>Company</th><th class="text-center">Total Open</th><th>Detail Hazard Danger</th><th>Risiko Dominan</th></tr></thead>
+                                <tbody>
+                                    @if (!picRiskGroups.Any())
+                                    {
+                                        <tr><td colspan="6" class="text-center text-muted py-4">Tidak ada data risiko per PIC</td></tr>
+                                    }
+                                    else
+                                    {
+                                        @foreach (var grp in picRiskGroups)
+                                        {
+                                            var dominant = grp.OrderBy(x => x.PriorityRank).ThenByDescending(x => x.OpenCount).First();
+                                            var hasCriticalRisk = grp.Any(x => x.PriorityRank <= 2 && x.OpenCount > 0);
+                                            var hasHighRisk = grp.Any(x => x.PriorityRank == 3 && x.OpenCount > 0);
+                                            var riskRowClass = hasCriticalRisk ? "kta-row-critical" : (hasHighRisk ? "kta-row-warning" : "");
+                                            <tr class="@riskRowClass">
+                                                <td>
+                                                    <div class="rm-cell-title">@grp.Key.PicName</div>
+                                                    <div class="rm-cell-sub">@grp.Key.PicNik</div>
+                                                </td>
+                                                <td><div class="rm-cell-title">@grp.Key.Departemen</div></td>
+                                                <td><div class="rm-cell-title">@grp.Key.Company</div></td>
+                                                <td class="text-center"><strong>@grp.Key.TotalOpen.ToString("N0")</strong></td>
+                                                <td>
+                                                    <div class="kta-risk-stack">
+                                                        @foreach (var risk in grp.OrderBy(x => x.PriorityRank).ThenByDescending(x => x.OpenCount))
+                                                        {
+                                                            <span class="rm-danger-chip @GetDangerTagClass(risk.DangerName)">@risk.DangerName: @risk.OpenCount.ToString("N0")</span>
+                                                        }
+                                                    </div>
+                                                </td>
+                                                <td><span class="rm-danger-chip @GetDangerTagClass(dominant.DangerName)">@dominant.DangerName</span></td>
+                                            </tr>
+                                        }
+                                    }
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="col-xl-6 mb-3">
+                <div class="card rm-panel rm-report-card h-100">
+                    <div class="card-header rm-report-header"><h6 class="m-0">Top PIC PJA Belum Selesai</h6><span class="rm-chart-subtitle">Kepemilikan per orang</span></div>
+                    <div class="card-body p-0">
+                        <div class="table-responsive kta-v4-table-scroll">
+                            <table class="table rm-mini-table mb-0">
+                                <thead><tr><th>PIC PJA</th><th>NIK</th><th>Dept</th><th>Company</th><th class="text-center">Not Close</th><th>Lokasi Terakhir</th><th class="text-center">Last Date</th></tr></thead>
+                                <tbody>
+                                    @if (!Model.PjaNotCloseReport.Any())
+                                    {
+                                        <tr><td colspan="7" class="text-center text-muted py-4">Tidak ada data PIC PJA</td></tr>
+                                    }
+                                    else
+                                    {
+                                        @foreach (var row in Model.PjaNotCloseReport)
+                                        {
+                                            <tr>
+                                                <td><div class="rm-cell-title">@row.PjaName</div></td>
+                                                <td><span class="rm-cell-sub">@row.PjaNik</span></td>
+                                                <td><div class="rm-cell-title">@row.Departemen</div></td>
+                                                <td><div class="rm-cell-title">@row.Company</div></td>
+                                                <td class="text-center"><strong>@row.TotalNotClose.ToString("N0")</strong></td>
+                                                <td><div class="rm-cell-title">@row.LastArea</div><div class="rm-cell-sub">@row.LastLocation</div></td>
+                                                <td class="text-center">@row.LastDate?.ToString("dd MMM yyyy")</td>
+                                            </tr>
+                                        }
+                                    }
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            <div class="col-xl-6 mb-3">
+                <div class="card rm-panel rm-report-card h-100">
+                    <div class="card-header rm-report-header"><h6 class="m-0">Laporan Respons Perusahaan</h6><span class="rm-chart-subtitle">12 perusahaan teratas</span></div>
+                    <div class="card-body p-0">
+                        <div class="table-responsive kta-v4-table-scroll">
+                            <table class="table rm-mini-table mb-0">
+                                <thead><tr><th>Company</th><th class="text-center">Open</th><th class="text-center">Close</th><th class="text-center">Rate</th></tr></thead>
+                                <tbody>
+                                    @if (!Model.CompanyStatusReport.Any())
+                                    {
+                                        <tr><td colspan="4" class="text-center text-muted py-4">Tidak ada data</td></tr>
+                                    }
+                                    else
+                                    {
+                                        @foreach (var row in Model.CompanyStatusReport)
+                                        {
+                                            <tr>
+                                                <td><div class="rm-cell-title">@row.Label</div><div class="rm-cell-sub">Total @row.Total.ToString("N0")</div></td>
+                                                <td class="text-center"><span class="rm-tag-open">@row.Open.ToString("N0")</span></td>
+                                                <td class="text-center"><span class="rm-tag-close">@row.Close.ToString("N0")</span></td>
+                                                <td class="text-center"><strong>@row.CloseRate.ToString("0.0")%</strong></td>
+                                            </tr>
+                                        }
+                                    }
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="row">
+            <div class="col-xl-12 mb-1">
+                <div class="card rm-panel rm-report-card h-100">
+                    <div class="card-header rm-report-header"><h6 class="m-0">Laporan Temuan Terbaru</h6><span class="rm-chart-subtitle">Snapshot 12 temuan terbaru</span></div>
+                    <div class="card-body p-0">
+                        <div class="table-responsive kta-v4-table-scroll">
+                            <table class="table rm-mini-table mb-0">
+                                <thead><tr><th>Waktu</th><th>Kategori</th><th>Lokasi</th><th>Judul</th><th>Status</th></tr></thead>
+                                <tbody>
+                                    @if (!Model.LatestItems.Any())
+                                    {
+                                        <tr><td colspan="5" class="text-center text-muted py-4">Tidak ada data</td></tr>
+                                    }
+                                    else
+                                    {
+                                        @foreach (var item in Model.LatestItems)
+                                        {
+                                            <tr>
+                                                <td><div class="rm-cell-title">@(item.Date?.ToString("dd MMM yyyy") ?? "-")</div><div class="rm-cell-sub">@(item.Time?.ToString(@"hh\:mm") ?? "--:--")</div></td>
+                                                <td><span class="@GetHazardClass(item.HazardName)">@item.HazardName</span></td>
+                                                <td><div class="rm-cell-title">@item.AreaName</div><div class="rm-cell-sub">@item.LocationName</div></td>
+                                                <td><div class="rm-cell-title">@item.Title</div><div class="rm-cell-sub">Code: @item.Code</div></td>
+                                                <td><span class="rm-status-pill @GetStatusClass(item.Status)">@item.Status</span></td>
+                                            </tr>
+                                        }
+                                    }
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <button type="button" id="btnFullAutoScroll" class="kta-v4-fs-btn" title="Full Screen + Auto Scroll">
+        <i class="fas fa-expand"></i>
+        <span>Full Screen</span>
+    </button>
+</div>
+
+@functions {
+    string GetHazardClass(string? hazard) => hazard switch
+    {
+        "Kondisi Tidak Aman" => "rm-kta-pill rm-kta-kondisi",
+        "Tindakan Tidak Aman" => "rm-kta-pill rm-kta-tindakan",
+        _ => "rm-kta-pill"
+    };
+
+    string GetStatusClass(string? status)
+    {
+        if (string.IsNullOrWhiteSpace(status)) return "rm-status-neutral";
+        if (status.Equals("Close", StringComparison.OrdinalIgnoreCase)) return "rm-status-close";
+        if (status.Equals("Open", StringComparison.OrdinalIgnoreCase)) return "rm-status-open";
+        return "rm-status-neutral";
+    }
+
+    string GetPriorityBadgeClass(int rank) => rank switch
+    {
+        <= 2 => "rm-priority-critical",
+        3 => "rm-priority-high",
+        4 => "rm-priority-medium",
+        5 => "rm-priority-low",
+        _ => "rm-priority-unknown"
+    };
+
+    string GetDangerTagClass(string? danger)
+    {
+        if (string.IsNullOrWhiteSpace(danger)) return "rm-danger-unknown";
+        if (danger.Equals("Kritis", StringComparison.OrdinalIgnoreCase)) return "rm-danger-critical";
+        if (danger.Equals("Ekstrim", StringComparison.OrdinalIgnoreCase)) return "rm-danger-extreme";
+        if (danger.Equals("Tinggi", StringComparison.OrdinalIgnoreCase)) return "rm-danger-high";
+        if (danger.Equals("Sedang", StringComparison.OrdinalIgnoreCase)) return "rm-danger-medium";
+        if (danger.Equals("Rendah", StringComparison.OrdinalIgnoreCase)) return "rm-danger-low";
+        return "rm-danger-unknown";
+    }
+}
+
+@section Scripts {
+    <script src="~/lib/chart.js/chart.umd.min.js" asp-append-version="true"></script>
+    <script>
+        (function () {
+            if (typeof Chart === 'undefined') return;
+
+            const raw = {
+                monthlyLabels: @Html.Raw(monthlyLabels),
+                monthlyKondisi: @Html.Raw(monthlyKondisi),
+                monthlyTindakan: @Html.Raw(monthlyTindakan),
+                trendWeekLabels: @Html.Raw(trendWeekLabels),
+                trendWeekKondisi: @Html.Raw(trendWeekKondisi),
+                trendWeekTindakan: @Html.Raw(trendWeekTindakan),
+                monthlyTargetValue: @Html.Raw(monthlyTargetValue),
+                weeklyTargetValue: @Html.Raw(weeklyTargetValue),
+                weekLabels: @Html.Raw(weekLabels),
+                weekOpenValues: @Html.Raw(weekOpenValues),
+                weekCloseValues: @Html.Raw(weekCloseValues),
+                statusLabels: @Html.Raw(statusLabels),
+                statusValues: @Html.Raw(statusValues),
+                paretoLabels: @Html.Raw(paretoLabels),
+                paretoValues: @Html.Raw(paretoValues),
+                paretoCumValues: @Html.Raw(paretoCumValues),
+                deptPerfLabels: @Html.Raw(deptPerfLabels),
+                deptPerfOpenValues: @Html.Raw(deptPerfOpenValues),
+                deptPerfCloseValues: @Html.Raw(deptPerfCloseValues),
+                companyLabels: @Html.Raw(companyLabels),
+                companyValues: @Html.Raw(companyValues),
+                dangerLabels: @Html.Raw(dangerLabels),
+                dangerValues: @Html.Raw(dangerValues),
+                areaLabels: @Html.Raw(areaLabels),
+                areaValues: @Html.Raw(areaValues),
+                locationLabels: @Html.Raw(locationLabels),
+                locationValues: @Html.Raw(locationValues),
+                hotspotLabels: @Html.Raw(hotspotLabels),
+                hotspotOpenValues: @Html.Raw(hotspotOpenValues),
+                hotspotHighValues: @Html.Raw(hotspotHighValues),
+                pjaLabels: @Html.Raw(pjaLabels),
+                pjaNotCloseValues: @Html.Raw(pjaNotCloseValues),
+                agingLabels: @Html.Raw(agingLabels),
+                agingValues: @Html.Raw(agingValues),
+                slaLabels: @Html.Raw(slaLabels),
+                slaValues: @Html.Raw(slaValues),
+                deptTrendLabels: @Html.Raw(deptTrendLabels),
+                deptTrendCurrent: @Html.Raw(deptTrendCurrent),
+                deptTrendPrevious: @Html.Raw(deptTrendPrevious),
+                companyTrendLabels: @Html.Raw(companyTrendLabels),
+                companyTrendCurrent: @Html.Raw(companyTrendCurrent),
+                companyTrendPrevious: @Html.Raw(companyTrendPrevious),
+                overduePicLabels: @Html.Raw(overduePicLabels),
+                overduePicOver14: @Html.Raw(overduePicOver14),
+                overduePicOver7: @Html.Raw(overduePicOver7)
+            };
+
+            const closeRate = Number(@Html.Raw(closeRateValue));
+            const openTrendDelta = Number(@Html.Raw(openTrendDeltaValue));
+            const highPriorityOpen = Number(@Html.Raw(highPriorityOpenValue));
+            const narrative = @Html.Raw(narrativeSeed);
+            const indexUrl = '@baseIndexUrl';
+            const drillBase = @Html.Raw(drilldownBase);
+            const idFmt = new Intl.NumberFormat('id-ID');
+            const dashboardRoot = document.querySelector('.kta-v4');
+            const themeBtn = document.getElementById('btnTopbarTheme');
+            const themeKey = 'kta_dashboard_theme';
+            const themes = ['teal', 'blue', 'dark'];
+            const themeLabels = { teal: 'Industrial Teal', blue: 'Executive Blue', dark: 'NOC Dark' };
+            const savedTheme = localStorage.getItem(themeKey);
+            const activeTheme = themes.includes(savedTheme) ? savedTheme : 'teal';
+            if (activeTheme === 'blue') dashboardRoot?.classList.add('kta-theme-blue');
+            if (activeTheme === 'dark') dashboardRoot?.classList.add('kta-theme-dark');
+
+            const cssVar = (name, fallback) => getComputedStyle(dashboardRoot || document.documentElement).getPropertyValue(name).trim() || fallback;
+            const palette = {
+                info: cssVar('--rm-info', '#2563eb'),
+                primary: cssVar('--rm-primary', '#0f766e'),
+                cyan: cssVar('--rm-primary-2', '#0ea5e9'),
+                success: cssVar('--rm-success', '#10b981'),
+                warning: cssVar('--rm-warning', '#f59e0b'),
+                amber: '#fbbf24',
+                danger: cssVar('--rm-danger', '#dc2626'),
+                slate: cssVar('--rm-muted', '#64748b'),
+                ink: cssVar('--rm-ink', '#0f172a'),
+                purple: '#7c3aed'
+            };
+
+            Chart.defaults.font.family = "'Poppins','Segoe UI',sans-serif";
+            Chart.defaults.font.size = 11;
+            Chart.defaults.color = cssVar('--rm-muted', '#475569');
+            Chart.defaults.plugins.legend.labels.usePointStyle = true;
+            Chart.defaults.plugins.legend.labels.pointStyle = 'circle';
+
+            const centerText = {
+                id: 'centerText',
+                afterDatasetsDraw(chart, args, options) {
+                    if (chart.config.type !== 'doughnut' || !chart.chartArea) return;
+                    const { ctx, chartArea } = chart;
+                    const x = (chartArea.left + chartArea.right) / 2;
+                    const y = (chartArea.top + chartArea.bottom) / 2;
+                    ctx.save();
+                    ctx.textAlign = 'center';
+                    ctx.fillStyle = '#0f172a';
+                    ctx.font = '700 21px Poppins';
+                    ctx.fillText(options?.value ?? '', x, y - 2);
+                    ctx.fillStyle = '#64748b';
+                    ctx.font = '600 11px Poppins';
+                    ctx.fillText(options?.label ?? '', x, y + 14);
+                    ctx.restore();
+                }
+            };
+            Chart.register(centerText);
+
+            function hasData(a) { return Array.isArray(a) && a.some(v => Number(v) > 0); }
+            function canDraw(list) { return list.some(hasData); }
+            function frame(id) { return document.getElementById(id)?.closest('.kta-v4-chart'); }
+            function mark(id, empty) {
+                const f = frame(id);
+                if (!f) return;
+                f.classList.add('is-ready');
+                if (empty) f.classList.add('is-empty');
+            }
+            function grad(canvas, c1, c2, horizontal) {
+                const ctx = canvas.getContext('2d');
+                const g = horizontal ? ctx.createLinearGradient(0, 0, canvas.clientWidth || 520, 0) : ctx.createLinearGradient(0, canvas.clientHeight || 260, 0, 0);
+                g.addColorStop(0, c1); g.addColorStop(1, c2);
+                return g;
+            }
+            function withAlpha(color, alpha) {
+                const c = `${color}`.trim();
+                if (c.startsWith('rgba(')) return c;
+                if (c.startsWith('rgb(')) return c.replace('rgb(', 'rgba(').replace(')', `,${alpha})`);
+                return c;
+            }
+            function withChart(id, datasets, fn) {
+                const el = document.getElementById(id);
+                if (!el) return;
+                if (!canDraw(datasets)) { mark(id, true); return; }
+                fn(el);
+                mark(id, false);
+            }
+            function goDetail(extra) {
+                const params = new URLSearchParams();
+                const source = Object.assign({}, drillBase || {}, extra || {});
+                Object.keys(source).forEach((k) => {
+                    const v = source[k];
+                    if (v !== null && v !== undefined && `${v}`.trim() !== '') params.set(k, v);
+                });
+                window.location.href = `${indexUrl}?${params.toString()}`;
+            }
+            function line(id, labels, a, b, la, lb, ca, cb) {
+                withChart(id, [a, b], (el) => new Chart(el, {
+                    type: 'line',
+                    data: { labels, datasets: [
+                        { label: la, data: a, borderColor: ca, backgroundColor: grad(el, withAlpha(ca, 0.24), 'rgba(255,255,255,.01)', false), fill: true, tension: .34, pointRadius: 2, borderWidth: 2.2 },
+                        { label: lb, data: b, borderColor: cb, backgroundColor: grad(el, withAlpha(cb, 0.22), 'rgba(255,255,255,.01)', false), fill: true, tension: .34, pointRadius: 2, borderWidth: 2.2 }
+                    ] },
+                    options: { maintainAspectRatio: false, interaction: { mode: 'index', intersect: false }, scales: { x: { grid: { display: false }, ticks: { autoSkip: true, maxRotation: 0, minRotation: 0 } }, y: { beginAtZero: true, grid: { color: 'rgba(148,163,184,.16)' }, ticks: { callback: v => idFmt.format(v) } } } }
+                }));
+            }
+            function hbar(id, labels, values, c1, c2, isPercent) {
+                withChart(id, [values], (el) => new Chart(el, {
+                    type: 'bar',
+                    data: { labels, datasets: [{ data: values, backgroundColor: grad(el, c1, c2, true), borderRadius: 9, borderSkipped: false, maxBarThickness: 23 }] },
+                    options: { maintainAspectRatio: false, indexAxis: 'y', onClick: (_, els, chart) => { if (!els.length) return; const i = els[0].index; const label = chart.data.labels[i]; const map = { chartCompany: { filterCompany: label }, chartArea: { filterArea: label }, chartLocation: { filterArea: '' , keyword: label }, chartPja: { keyword: label }, chartDeptTrend: { filterDepartemen: label }, chartCompanyTrend: { filterCompany: label }, chartOverduePic: { keyword: label } }; if (map[id]) goDetail(map[id]); }, plugins: { legend: { display: false }, tooltip: { callbacks: { label: (ctx) => isPercent ? `${Number(ctx.raw).toFixed(1)}%` : idFmt.format(ctx.raw || 0) } } }, scales: { x: { beginAtZero: true, suggestedMax: isPercent ? 100 : undefined, grid: { color: 'rgba(148,163,184,.16)' }, ticks: { callback: v => isPercent ? `${v}%` : idFmt.format(v) } }, y: { grid: { display: false }, ticks: { font: { size: 10 }, autoSkip: true } } } }
+                }));
+            }
+            function stacked(id, labels, a, b, la, lb, ca, cb) {
+                withChart(id, [a, b], (el) => new Chart(el, {
+                    type: 'bar',
+                    data: { labels, datasets: [{ label: la, data: a, backgroundColor: ca, borderRadius: 8, maxBarThickness: 22 }, { label: lb, data: b, backgroundColor: cb, borderRadius: 8, maxBarThickness: 22 }] },
+                    options: { maintainAspectRatio: false, indexAxis: 'y', onClick: (_, els, chart) => { if (!els.length) return; const i = els[0].index; const label = chart.data.labels[i]; if (id === 'chartDeptPerformance' || id === 'chartDeptTrend') goDetail({ filterDepartemen: label }); if (id === 'chartCompanyTrend') goDetail({ filterCompany: label }); if (id === 'chartOverduePic') goDetail({ keyword: label }); if (id === 'chartHotspot') { const split = `${label}`.split(' | '); const area = split[0] || ''; const loc = split[1] || ''; goDetail({ filterArea: area, keyword: loc }); } }, scales: { x: { stacked: true, beginAtZero: true, ticks: { callback: v => idFmt.format(v) }, grid: { color: 'rgba(148,163,184,.16)' } }, y: { stacked: true, grid: { display: false }, ticks: { font: { size: 10 }, autoSkip: true } } } }
+                }));
+            }
+            function doughnut(id, labels, values) {
+                withChart(id, [values], (el) => new Chart(el, {
+                    type: 'doughnut',
+                    data: { labels, datasets: [{ data: values, backgroundColor: [palette.success, palette.warning, palette.slate, palette.cyan], borderWidth: 0 }] },
+                    options: { maintainAspectRatio: false, cutout: '70%', plugins: { centerText: { value: `${closeRate.toFixed(1)}%`, label: 'Persen Selesai' } } }
+                }));
+            }
+            function pareto(id, labels, values, cumulative) {
+                withChart(id, [values, cumulative], (el) => new Chart(el, {
+                    data: {
+                        labels,
+                        datasets: [
+                            { type: 'bar', label: 'Jumlah', data: values, yAxisID: 'y', backgroundColor: grad(el, 'rgba(14,165,233,.95)', 'rgba(14,165,233,.22)', false), borderRadius: 8, borderSkipped: false },
+                            { type: 'line', label: 'Kumulatif %', data: cumulative, yAxisID: 'y1', borderColor: palette.warning, tension: .3, pointRadius: 2 }
+                        ]
+                    },
+                    options: { maintainAspectRatio: false, scales: { x: { grid: { display: false }, ticks: { font: { size: 10 }, autoSkip: true, maxRotation: 0, minRotation: 0 } }, y: { beginAtZero: true, ticks: { callback: v => idFmt.format(v) }, grid: { color: 'rgba(148,163,184,.16)' } }, y1: { position: 'right', min: 0, max: 100, ticks: { callback: v => `${v}%` }, grid: { drawOnChartArea: false } } } }
+                }));
+            }
+            function overdue(id, labels, over7, over14) {
+                withChart(id, [over7, over14], (el) => new Chart(el, {
+                    type: 'bar',
+                    data: {
+                        labels,
+                        datasets: [
+                            { label: 'Overdue >7 Hari', data: over7, backgroundColor: 'rgba(245,158,11,.86)', borderRadius: 8, maxBarThickness: 21 },
+                            { label: 'Overdue >14 Hari', data: over14, backgroundColor: 'rgba(220,38,38,.9)', borderRadius: 8, maxBarThickness: 21 }
+                        ]
+                    },
+                    options: {
+                        maintainAspectRatio: false,
+                        indexAxis: 'y',
+                        onClick: (_, els, chart) => { if (!els.length) return; const i = els[0].index; const label = chart.data.labels[i]; goDetail({ keyword: label }); },
+                        plugins: {
+                            tooltip: {
+                                callbacks: {
+                                    label: (ctx) => `${ctx.dataset.label}: ${idFmt.format(ctx.raw || 0)}`
+                                }
+                            }
+                        },
+                        scales: {
+                            x: { beginAtZero: true, grid: { color: 'rgba(148,163,184,.16)' }, ticks: { callback: v => idFmt.format(v) } },
+                            y: { grid: { display: false }, ticks: { font: { size: 10 }, autoSkip: true } }
+                        }
+                    }
+                }));
+            }
+
+            let monthlyTrendChart = null;
+            function sumSeries(a, b) {
+                const len = Math.max(a?.length || 0, b?.length || 0);
+                const out = [];
+                for (let i = 0; i < len; i += 1) out.push((Number(a?.[i] || 0)) + (Number(b?.[i] || 0)));
+                return out;
+            }
+            function setTrendInsight(mode, labels, kondisi, tindakan, target) {
+                const insightEl = document.getElementById('trendInsight');
+                const subtitleEl = document.getElementById('trendTitleSub');
+                if (!insightEl || !subtitleEl) return;
+
+                const totals = sumSeries(kondisi, tindakan);
+                if (!labels?.length || !totals.length) {
+                    subtitleEl.textContent = 'Data belum tersedia';
+                    insightEl.textContent = 'Insight otomatis belum tersedia.';
+                    return;
+                }
+
+                const latest = Number(totals[totals.length - 1] || 0);
+                const prev = Number(totals[totals.length - 2] || 0);
+                const delta = latest - prev;
+                const deltaPct = prev > 0 ? (delta * 100 / prev) : (latest > 0 ? 100 : 0);
+                const trendClass = delta > 0 ? 'is-up' : (delta < 0 ? 'is-down' : 'is-flat');
+                const trendLabel = delta > 0 ? 'naik' : (delta < 0 ? 'turun' : 'stabil');
+                const periodLabel = mode === 'weekly' ? 'minggu lalu' : 'bulan lalu';
+                const targetDelta = latest - Number(target || 0);
+                const targetLabel = targetDelta >= 0 ? 'di atas target' : 'di bawah target';
+
+                subtitleEl.textContent = `${mode === 'weekly' ? 'Mingguan' : 'Bulanan'} - Kondisi vs Tindakan + garis target`;
+                insightEl.innerHTML = `Periode terakhir <strong>${labels[labels.length - 1]}</strong>: total <strong>${idFmt.format(latest)}</strong> - <span class="${trendClass}">${trendLabel} ${Math.abs(deltaPct).toFixed(1)}%</span> dibanding ${periodLabel} - <strong>${idFmt.format(Math.abs(targetDelta))}</strong> ${targetLabel}.`;
+            }
+            function renderMonthlyTrend(mode) {
+                const isWeekly = mode === 'weekly';
+                const labels = isWeekly ? raw.trendWeekLabels : raw.monthlyLabels;
+                const kondisi = isWeekly ? raw.trendWeekKondisi : raw.monthlyKondisi;
+                const tindakan = isWeekly ? raw.trendWeekTindakan : raw.monthlyTindakan;
+                const target = Number(isWeekly ? raw.weeklyTargetValue : raw.monthlyTargetValue);
+                const targetData = labels.map(() => target);
+                const chartEl = document.getElementById('chartMonthly');
+                if (!chartEl) return;
+                if (!canDraw([kondisi, tindakan])) { mark('chartMonthly', true); return; }
+                mark('chartMonthly', false);
+                if (monthlyTrendChart) monthlyTrendChart.destroy();
+
+                monthlyTrendChart = new Chart(chartEl, {
+                    type: 'line',
+                    data: {
+                        labels,
+                        datasets: [
+                            { label: 'Kondisi Tidak Aman', data: kondisi, borderColor: palette.warning, backgroundColor: grad(chartEl, 'rgba(245,158,11,.24)', 'rgba(255,255,255,.01)', false), fill: true, tension: .34, pointRadius: 2, borderWidth: 2.2 },
+                            { label: 'Tindakan Tidak Aman', data: tindakan, borderColor: palette.info, backgroundColor: grad(chartEl, 'rgba(37,99,235,.18)', 'rgba(255,255,255,.01)', false), fill: true, tension: .34, pointRadius: 2, borderWidth: 2.2 },
+                            { label: 'Garis Target', data: targetData, borderColor: palette.primary, backgroundColor: 'transparent', fill: false, tension: 0, pointRadius: 0, borderWidth: 2, borderDash: [8, 6] }
+                        ]
+                    },
+                    options: {
+                        maintainAspectRatio: false,
+                        interaction: { mode: 'index', intersect: false },
+                        scales: {
+                            x: { grid: { display: false }, ticks: { autoSkip: true, maxRotation: 0, minRotation: 0 } },
+                            y: { beginAtZero: true, grid: { color: 'rgba(148,163,184,.16)' }, ticks: { callback: v => idFmt.format(v) } }
+                        }
+                    }
+                });
+                setTrendInsight(mode, labels, kondisi, tindakan, target);
+            }
+
+            line('chartWeekFlow', raw.weekLabels, raw.weekOpenValues, raw.weekCloseValues, 'Terbuka', 'Selesai', palette.info, palette.warning);
+            doughnut('chartStatus', raw.statusLabels, raw.statusValues);
+            renderMonthlyTrend('monthly');
+            pareto('chartPareto', raw.paretoLabels, raw.paretoValues, raw.paretoCumValues);
+            stacked('chartDeptPerformance', raw.deptPerfLabels, raw.deptPerfOpenValues, raw.deptPerfCloseValues, 'Terbuka', 'Selesai', 'rgba(245,158,11,.9)', 'rgba(16,185,129,.9)');
+            stacked('chartHotspot', raw.hotspotLabels, raw.hotspotOpenValues, raw.hotspotHighValues, 'Terbuka', 'Risiko Tinggi Terbuka', 'rgba(37,99,235,.9)', 'rgba(220,38,38,.88)');
+            hbar('chartPja', raw.pjaLabels, raw.pjaNotCloseValues, 'rgba(15,23,42,.95)', 'rgba(100,116,139,.24)', false);
+            hbar('chartArea', raw.areaLabels, raw.areaValues, 'rgba(15,118,110,.95)', 'rgba(16,185,129,.22)', false);
+            hbar('chartLocation', raw.locationLabels, raw.locationValues, 'rgba(14,165,233,.95)', 'rgba(14,165,233,.22)', false);
+            hbar('chartAging', raw.agingLabels, raw.agingValues, 'rgba(245,158,11,.95)', 'rgba(251,191,36,.24)', false);
+            hbar('chartSla', raw.slaLabels, raw.slaValues, 'rgba(16,185,129,.95)', 'rgba(220,38,38,.85)', false);
+            stacked('chartDeptTrend', raw.deptTrendLabels, raw.deptTrendCurrent, raw.deptTrendPrevious, 'Minggu Ini', 'Minggu Lalu', 'rgba(220,38,38,.9)', 'rgba(37,99,235,.85)');
+            stacked('chartCompanyTrend', raw.companyTrendLabels, raw.companyTrendCurrent, raw.companyTrendPrevious, 'Minggu Ini', 'Minggu Lalu', 'rgba(220,38,38,.9)', 'rgba(37,99,235,.85)');
+            overdue('chartOverduePic', raw.overduePicLabels, raw.overduePicOver7, raw.overduePicOver14);
+
+            const monthlyToggle = document.getElementById('btnTrendMonthly');
+            const weeklyToggle = document.getElementById('btnTrendWeekly');
+            const setTrendMode = (mode) => {
+                const isMonthly = mode === 'monthly';
+                monthlyToggle?.classList.toggle('is-active', isMonthly);
+                weeklyToggle?.classList.toggle('is-active', !isMonthly);
+                renderMonthlyTrend(mode);
+            };
+            monthlyToggle?.addEventListener('click', () => setTrendMode('monthly'));
+            weeklyToggle?.addEventListener('click', () => setTrendMode('weekly'));
+
+            const narrativeList = document.getElementById('executiveNarrativeList');
+            if (narrativeList) {
+                const trendLabel = openTrendDelta > 0 ? 'meningkat' : (openTrendDelta < 0 ? 'menurun' : 'stabil');
+                const trendClass = openTrendDelta > 0 ? 'text-warning' : (openTrendDelta < 0 ? 'text-success' : 'text-info');
+                narrativeList.innerHTML = `
+                    <li>Tekanan risiko backlog <strong class="${trendClass}">${trendLabel}</strong> <strong>${Math.abs(openTrendDelta).toFixed(1)}%</strong> dibanding 30 hari sebelumnya, dengan <strong>${idFmt.format(highPriorityOpen)}</strong> temuan open prioritas tinggi.</li>
+                    <li>Lokasi kritis saat ini di <strong>${narrative?.topHotspotArea || '-'}</strong> - <strong>${narrative?.topHotspotLocation || '-'}</strong> (open <strong>${idFmt.format(Number(narrative?.topHotspotOpen || 0))}</strong>, high risk <strong>${idFmt.format(Number(narrative?.topHotspotHigh || 0))}</strong>).</li>
+                    <li>Departemen paling tertekan: <strong>${narrative?.pressuredDept || '-'}</strong> dengan close rate <strong>${Number(narrative?.pressuredDeptRate || 0).toFixed(1)}%</strong>, perlu akselerasi tindak lanjut.</li>
+                `;
+            }
+
+            const quickJumpInput = document.getElementById('globalQuickJump');
+            const quickJumpBtn = document.getElementById('btnQuickJump');
+            const savePresetBtn = document.getElementById('btnSavePreset');
+            const tvModeBtn = document.getElementById('btnTvMode');
+            const dashboardForm = document.querySelector('form[asp-action="Dashboard"], form[action*="Dashboard"]');
+
+            const syncThemeButton = () => {
+                const current = dashboardRoot?.classList.contains('kta-theme-dark')
+                    ? 'dark'
+                    : (dashboardRoot?.classList.contains('kta-theme-blue') ? 'blue' : 'teal');
+                if (themeBtn) themeBtn.innerHTML = `<i class="fas fa-palette mr-1"></i><span>${themeLabels[current]}</span>`;
+            };
+            syncThemeButton();
+
+            const jumpToDetail = () => {
+                const val = `${quickJumpInput?.value || ''}`.trim();
+                if (!val) return;
+                goDetail({ keyword: val });
+            };
+            quickJumpBtn?.addEventListener('click', jumpToDetail);
+            quickJumpInput?.addEventListener('keydown', (e) => {
+                if (e.key === 'Enter') {
+                    e.preventDefault();
+                    jumpToDetail();
+                }
+            });
+
+            savePresetBtn?.addEventListener('click', () => {
+                if (!dashboardForm) return;
+                const formData = new FormData(dashboardForm);
+                const preset = {};
+                formData.forEach((v, k) => preset[k] = `${v || ''}`);
+                localStorage.setItem('kta_dashboard_preset', JSON.stringify(preset));
+                savePresetBtn.innerHTML = '<i class="fas fa-check mr-1"></i>Tersimpan';
+                setTimeout(() => savePresetBtn.innerHTML = '<i class="fas fa-bookmark mr-1"></i>Simpan Preset', 1200);
+            });
+
+            const fullBtn = document.getElementById('btnFullAutoScroll');
+            const fullscreenTarget = document.getElementById('content-wrapper') || document.querySelector('.container-fluid') || document.body;
+            fullscreenTarget?.classList?.add('kta-fs-scroll-host');
+            let autoScrollRaf = 0;
+            let autoScrollEnabled = false;
+            let scrollDir = 1;
+            let lastTs = 0;
+            let holdUntil = 0;
+            const scrollSpeed = 62;
+            const edgeHoldMs = 950;
+
+            function getScrollContainer() {
+                const fs = document.fullscreenElement;
+                if (fs && (fs.scrollHeight - fs.clientHeight > 4)) return fs;
+                return document.scrollingElement || document.documentElement;
+            }
+            function getScrollTop(el) {
+                if (!el) return 0;
+                const isDoc = el === document.documentElement || el === document.body || el === document.scrollingElement;
+                return isDoc ? (window.scrollY || el.scrollTop || 0) : el.scrollTop;
+            }
+            function setScrollTop(el, value) {
+                if (!el) return;
+                const isDoc = el === document.documentElement || el === document.body || el === document.scrollingElement;
+                if (isDoc) window.scrollTo(0, value);
+                else el.scrollTop = value;
+            }
+            function getScrollMax(el) {
+                if (!el) return 0;
+                return Math.max(0, el.scrollHeight - el.clientHeight);
+            }
+
+            function stopAutoScroll() {
+                autoScrollEnabled = false;
+                lastTs = 0;
+                holdUntil = 0;
+                if (autoScrollRaf) cancelAnimationFrame(autoScrollRaf);
+                autoScrollRaf = 0;
+            }
+
+            function autoScrollStep(ts) {
+                if (!autoScrollEnabled) return;
+                if (!lastTs) lastTs = ts;
+                const dt = Math.min((ts - lastTs) / 1000, 0.05);
+                lastTs = ts;
+
+                if (ts < holdUntil) {
+                    autoScrollRaf = requestAnimationFrame(autoScrollStep);
+                    return;
+                }
+
+                const container = getScrollContainer();
+                const max = getScrollMax(container);
+                let next = getScrollTop(container) + (scrollDir * scrollSpeed * dt);
+                if (next >= max) {
+                    next = max;
+                    scrollDir = -1;
+                    holdUntil = ts + edgeHoldMs;
+                } else if (next <= 0) {
+                    next = 0;
+                    scrollDir = 1;
+                    holdUntil = ts + edgeHoldMs;
+                }
+                setScrollTop(container, next);
+                autoScrollRaf = requestAnimationFrame(autoScrollStep);
+            }
+
+            function startAutoScroll() {
+                if (autoScrollEnabled) return;
+                autoScrollEnabled = true;
+                scrollDir = 1;
+                lastTs = 0;
+                holdUntil = 0;
+                autoScrollRaf = requestAnimationFrame(autoScrollStep);
+            }
+
+            async function toggleFullscreenAutoScroll() {
+                try {
+                    if (!document.fullscreenElement) {
+                        await fullscreenTarget.requestFullscreen();
+                        setTimeout(startAutoScroll, 180);
+                    } else {
+                        stopAutoScroll();
+                        await document.exitFullscreen();
+                    }
+                } catch {
+                    stopAutoScroll();
+                }
+            }
+
+            function syncFullscreenButton() {
+                const active = !!document.fullscreenElement;
+                fullBtn?.classList.toggle('is-active', active);
+                const icon = fullBtn?.querySelector('i');
+                const label = fullBtn?.querySelector('span');
+                if (icon) icon.className = active ? 'fas fa-compress' : 'fas fa-expand';
+                if (label) label.textContent = active ? 'Keluar Full Screen' : 'Full Screen';
+                if (!active) stopAutoScroll();
+            }
+
+            const rotSections = Array.from(document.querySelectorAll('.kta-rot-section'));
+            let tvMode = false;
+            let tvTimer = 0;
+            let tvIndex = 0;
+
+            function stopTvMode() {
+                tvMode = false;
+                document.body.classList.remove('kta-tv-mode');
+                if (tvTimer) clearInterval(tvTimer);
+                tvTimer = 0;
+                tvModeBtn && (tvModeBtn.innerHTML = '<i class="fas fa-tv mr-1"></i>Mode TV / NOC');
+            }
+
+            function runTvRotate() {
+                if (!tvMode || !rotSections.length) return;
+                tvIndex = (tvIndex + 1) % rotSections.length;
+                rotSections[tvIndex].scrollIntoView({ behavior: 'smooth', block: 'start' });
+            }
+
+            function startTvMode() {
+                tvMode = true;
+                document.body.classList.add('kta-tv-mode');
+                tvIndex = 0;
+                rotSections[0]?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+                if (tvTimer) clearInterval(tvTimer);
+                tvTimer = setInterval(runTvRotate, 24000);
+                tvModeBtn && (tvModeBtn.innerHTML = '<i class="fas fa-xmark mr-1"></i>Keluar TV Mode');
+            }
+
+            tvModeBtn?.addEventListener('click', () => {
+                if (tvMode) stopTvMode();
+                else startTvMode();
+            });
+
+            fullBtn?.addEventListener('click', toggleFullscreenAutoScroll);
+            document.addEventListener('fullscreenchange', syncFullscreenButton);
+            syncFullscreenButton();
+        })();
+    </script>
+}

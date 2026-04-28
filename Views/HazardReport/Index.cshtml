@@ -1,0 +1,345 @@
+@model RM.Models.HazardReportIndexViewModel
+@{
+    ViewData["Title"] = "KTA Table";
+    var startDateValue = Model.StartDate?.ToString("yyyy-MM-dd");
+    var endDateValue = Model.EndDate?.ToString("yyyy-MM-dd");
+}
+
+<div class="rm-hero rm-kta-hero rm-kta-hero-table mb-4">
+    <div class="d-sm-flex align-items-center justify-content-between">
+        <div>
+            <span class="rm-badge rm-kta-badge">KTA Table</span>
+            <h1 class="h3 mb-1 mt-2 text-white">Daftar Temuan KTA</h1>
+            <p class="mb-0 text-white-50">Tampilan data detail untuk analisa kondisi tidak aman dan tindakan tidak aman.</p>
+        </div>
+        <div class="rm-kta-hero-meta mt-3 mt-sm-0">
+            <div class="rm-kta-meta-label">Sumber Data</div>
+            <div class="rm-kta-meta-value">vw_hazardreportdetail</div>
+        </div>
+    </div>
+</div>
+
+@if (ViewData["DbError"] != null)
+{
+    <div class="alert rm-alert-danger d-flex align-items-center mb-4" role="alert">
+        <i class="fas fa-circle-xmark mr-2"></i>
+        <span>@ViewData["DbError"]</span>
+    </div>
+}
+
+<div class="row mb-4">
+    <div class="col-12 col-md-4 mb-3">
+        <div class="card rm-stat-card rm-kta-stat rm-kta-kpi-small shadow-sm h-100">
+            <div class="card-body">
+                <div class="rm-kta-stat-label">Total Data (Filter Aktif)</div>
+                <div class="rm-kta-stat-value">@Model.TotalCount</div>
+                <div class="rm-kta-stat-sub">Halaman @Model.Page dari @Model.TotalPages</div>
+            </div>
+        </div>
+    </div>
+    <div class="col-12 col-md-4 mb-3">
+        <div class="card rm-stat-card rm-kta-stat rm-kta-kpi-small shadow-sm h-100">
+            <div class="card-body">
+                <div class="rm-kta-stat-label">Kondisi Tidak Aman</div>
+                <div class="rm-kta-stat-value text-danger">@Model.TotalKondisi</div>
+                <div class="rm-kta-stat-sub">Sesuai filter umum</div>
+            </div>
+        </div>
+    </div>
+    <div class="col-12 col-md-4 mb-3">
+        <div class="card rm-stat-card rm-kta-stat rm-kta-kpi-small shadow-sm h-100">
+            <div class="card-body">
+                <div class="rm-kta-stat-label">Tindakan Tidak Aman</div>
+                <div class="rm-kta-stat-value text-warning">@Model.TotalTindakan</div>
+                <div class="rm-kta-stat-sub">Sesuai filter umum</div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="card rm-panel rm-kta-filter shadow mb-4">
+    <div class="card-body py-3">
+        <form method="get" asp-controller="HazardReport" asp-action="Index">
+            <input type="hidden" name="page" value="1" />
+            <div class="row align-items-center">
+                <div class="col-lg-3 mb-2 mb-lg-0">
+                    <div class="rm-search-wrap">
+                        <i class="fas fa-search rm-search-icon"></i>
+                        <input type="text" name="keyword" value="@Model.Keyword"
+                               class="form-control rm-search-input"
+                               placeholder="Cari judul, kode, lokasi, atau nama..." />
+                    </div>
+                </div>
+                <div class="col-lg-2 col-md-4 mb-2 mb-md-0">
+                    <select name="filterHazardName" class="form-control rm-select">
+                        <option value="">Semua KTA</option>
+                        <option value="Kondisi Tidak Aman" selected="@(Model.FilterHazardName == "Kondisi Tidak Aman" ? "selected" : null)">Kondisi Tidak Aman</option>
+                        <option value="Tindakan Tidak Aman" selected="@(Model.FilterHazardName == "Tindakan Tidak Aman" ? "selected" : null)">Tindakan Tidak Aman</option>
+                    </select>
+                </div>
+                <div class="col-lg-2 col-md-4 mb-2 mb-md-0">
+                    <select name="filterStatus" class="form-control rm-select">
+                        <option value="">Semua Status</option>
+                        @foreach (var s in Model.StatusOptions)
+                        {
+                            <option value="@s" selected="@(Model.FilterStatus == s ? "selected" : null)">@s</option>
+                        }
+                    </select>
+                </div>
+                <div class="col-lg-2 col-md-4 mb-2 mb-md-0">
+                    <input type="text" name="filterArea" value="@Model.FilterArea" class="form-control rm-input rm-input-inline" placeholder="Area..." />
+                </div>
+                <div class="col-lg-3 col-md-4 mb-2 mb-md-0">
+                    <select name="filterCompany" class="form-control rm-select">
+                        <option value="">Semua Company</option>
+                        @foreach (var c in Model.CompanyOptions)
+                        {
+                            <option value="@c" selected="@(Model.FilterCompany == c ? "selected" : null)">@c</option>
+                        }
+                    </select>
+                </div>
+            </div>
+            <div class="row align-items-center mt-2">
+                <div class="col-lg-2 col-md-4 mb-2 mb-md-0">
+                    <select name="filterDepartemen" class="form-control rm-select">
+                        <option value="">Semua Departemen</option>
+                        @foreach (var d in Model.DepartemenOptions)
+                        {
+                            <option value="@d" selected="@(Model.FilterDepartemen == d ? "selected" : null)">@d</option>
+                        }
+                    </select>
+                </div>
+                <div class="col-lg-2 col-md-4 mb-2 mb-md-0">
+                    <input type="date" name="startDate" value="@startDateValue" class="form-control rm-input rm-input-inline" />
+                </div>
+                <div class="col-lg-2 col-md-4 mb-2 mb-md-0">
+                    <input type="date" name="endDate" value="@endDateValue" class="form-control rm-input rm-input-inline" />
+                </div>
+                <div class="col-lg-2 col-md-4 mb-2 mb-md-0">
+                    <select name="pageSize" class="form-control rm-select">
+                        <option value="25" selected="@(Model.PageSize == 25 ? "selected" : null)">25 baris</option>
+                        <option value="50" selected="@(Model.PageSize == 50 ? "selected" : null)">50 baris</option>
+                        <option value="100" selected="@(Model.PageSize == 100 ? "selected" : null)">100 baris</option>
+                    </select>
+                </div>
+                <div class="col-lg-2 col-md-4 mb-2 mb-md-0">
+                    <button type="submit" class="btn rm-btn-filter btn-block">
+                        <i class="fas fa-filter mr-1"></i> Terapkan
+                    </button>
+                </div>
+                <div class="col-lg-2 col-md-4 mb-2 mb-md-0">
+                    <a asp-controller="HazardReport" asp-action="Index" class="btn rm-btn-secondary btn-block">
+                        Reset
+                    </a>
+                </div>
+                <div class="col-lg-2 col-md-4">
+                    <button type="button" class="btn rm-btn-ghost btn-block" id="toggleImages">
+                        <i class="fas fa-image mr-1"></i> Load Foto
+                    </button>
+                </div>
+            </div>
+        </form>
+    </div>
+</div>
+
+<div class="card rm-panel shadow mb-4">
+    <div class="card-header py-3 d-flex align-items-center justify-content-between">
+        <div class="d-flex align-items-center">
+            <span class="rm-page-icon-wrap rm-page-icon-danger mr-2"><i class="fas fa-triangle-exclamation"></i></span>
+            <h6 class="m-0 font-weight-bold">Daftar Temuan KTA</h6>
+        </div>
+        <span class="rm-count-badge">@Model.TotalCount data</span>
+    </div>
+    <div class="card-body p-0">
+        @if (!Model.Items.Any())
+        {
+            <div class="rm-empty-state">
+                <i class="fas fa-triangle-exclamation fa-3x mb-3"></i>
+                <p class="mb-0">Belum ada data KTA sesuai filter saat ini.</p>
+            </div>
+        }
+        else
+        {
+            <div class="table-responsive">
+                <table class="table rm-table rm-kta-table mb-0">
+                    <thead>
+                        <tr>
+                            <th>Tanggal</th>
+                            <th>Kode</th>
+                            <th>Kategori</th>
+                            <th>Lokasi</th>
+                            <th>Judul</th>
+                            <th>Status</th>
+                            <th>PIC</th>
+                            <th class="text-center">Foto</th>
+                            <th class="text-center">Detail</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @foreach (var item in Model.Items)
+                        {
+                            <tr>
+                                <td>
+                                    <div class="rm-date-stack">
+                                        <strong>@(item.Date?.ToString("dd MMM yyyy") ?? "-")</strong>
+                                        <span>@(item.Time?.ToString(@"hh\:mm") ?? "--:--")</span>
+                                    </div>
+                                </td>
+                                <td class="rm-code-cell">
+                                    <div class="rm-code">@item.Code</div>
+                                    <div class="rm-subtext">@item.Id</div>
+                                </td>
+                                <td>
+                                    <span class="@GetHazardClass(item.HazardName)">@item.HazardName</span>
+                                    <div class="rm-subtext">@item.HazardTypeName</div>
+                                    <div class="rm-subtext">@item.HazardSubtypeName</div>
+                                </td>
+                                <td>
+                                    <div class="rm-location-main">@item.AreaName</div>
+                                    <div class="rm-subtext">@item.LocationName</div>
+                                    <div class="rm-subtext">@item.LocationDetail</div>
+                                </td>
+                                <td>
+                                    <div class="rm-title">@item.Title</div>
+                                    <div class="rm-subtext">Risk: @item.HazardDangerName</div>
+                                </td>
+                                <td>
+                                    <span class="rm-status-pill @GetStatusClass(item.Status)">@(!string.IsNullOrWhiteSpace(item.Status) ? item.Status : "Unknown")</span>
+                                </td>
+                                <td>
+                                    <div class="rm-person">@item.PjaName</div>
+                                    <div class="rm-subtext">@item.PjaDepartemen</div>
+                                </td>
+                                <td class="text-center">
+                                    @if (!string.IsNullOrWhiteSpace(item.FotoTemuan))
+                                    {
+                                        <a href="@item.FotoTemuan" target="_blank" class="rm-thumb-link">
+                                            <img data-src="@item.FotoTemuan" alt="Foto temuan" class="rm-thumb rm-thumb-lazy" loading="lazy" decoding="async" />
+                                        </a>
+                                    }
+                                    else
+                                    {
+                                        <span class="text-muted small">-</span>
+                                    }
+                                </td>
+                                <td class="text-center">
+                                    <button class="btn btn-sm rm-btn-action" data-toggle="collapse" data-target="#detail-@item.Id">
+                                        <i class="fas fa-chevron-down"></i>
+                                    </button>
+                                </td>
+                            </tr>
+                            <tr class="collapse rm-hazard-detail-row" id="detail-@item.Id">
+                                <td colspan="9">
+                                    <div class="rm-hazard-detail">
+                                        <div class="rm-detail-grid-2">
+                                            <div>
+                                                <div class="rm-detail-label">Observasi</div>
+                                                <div class="rm-detail-box">@Html.Raw(SafeBreaks(item.Remark))</div>
+                                            </div>
+                                            <div>
+                                                <div class="rm-detail-label">Tindakan Perbaikan</div>
+                                                <div class="rm-detail-box">@Html.Raw(SafeBreaks(item.Repair))</div>
+                                            </div>
+                                            <div>
+                                                <div class="rm-detail-label">Catatan Perbaikan</div>
+                                                <div class="rm-detail-box">@Html.Raw(SafeBreaks(item.RepairRemark))</div>
+                                            </div>
+                                            <div>
+                                                <div class="rm-detail-label">Pelapor</div>
+                                                <div class="rm-detail-box">
+                                                    <strong>@item.EmployeeName</strong><br />
+                                                    NIK: @item.EmployeeNik<br />
+                                                    @item.EmployeeDepartemen<br />
+                                                    @item.EmployeeCompany
+                                                </div>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        }
+    </div>
+</div>
+
+@if (Model.TotalPages > 1)
+{
+    var baseRoute = new
+    {
+        keyword = Model.Keyword,
+        filterHazardName = Model.FilterHazardName,
+        filterStatus = Model.FilterStatus,
+        filterArea = Model.FilterArea,
+        filterCompany = Model.FilterCompany,
+        filterDepartemen = Model.FilterDepartemen,
+        startDate = startDateValue,
+        endDate = endDateValue,
+        pageSize = Model.PageSize
+    };
+
+    <div class="rm-pagination">
+        <a class="btn rm-btn-secondary @(Model.Page <= 1 ? "disabled" : "")"
+           href="@(Model.Page <= 1 ? "#" : Url.Action("Index", new { baseRoute.keyword, baseRoute.filterHazardName, baseRoute.filterStatus, baseRoute.filterArea, baseRoute.filterCompany, baseRoute.filterDepartemen, baseRoute.startDate, baseRoute.endDate, baseRoute.pageSize, page = Model.Page - 1 }))">
+            <i class="fas fa-arrow-left mr-1"></i> Prev
+        </a>
+        <div class="rm-pagination-meta">
+            Halaman <strong>@Model.Page</strong> dari <strong>@Model.TotalPages</strong>
+        </div>
+        <a class="btn rm-btn-secondary @(Model.Page >= Model.TotalPages ? "disabled" : "")"
+           href="@(Model.Page >= Model.TotalPages ? "#" : Url.Action("Index", new { baseRoute.keyword, baseRoute.filterHazardName, baseRoute.filterStatus, baseRoute.filterArea, baseRoute.filterCompany, baseRoute.filterDepartemen, baseRoute.startDate, baseRoute.endDate, baseRoute.pageSize, page = Model.Page + 1 }))">
+            Next <i class="fas fa-arrow-right ml-1"></i>
+        </a>
+    </div>
+}
+
+@functions {
+    string GetHazardClass(string? hazard) => hazard switch
+    {
+        "Kondisi Tidak Aman" => "rm-kta-pill rm-kta-kondisi",
+        "Tindakan Tidak Aman" => "rm-kta-pill rm-kta-tindakan",
+        _ => "rm-kta-pill"
+    };
+
+    string GetStatusClass(string? status)
+    {
+        if (string.IsNullOrWhiteSpace(status)) return "rm-status-neutral";
+        if (status.Equals("Close", StringComparison.OrdinalIgnoreCase)) return "rm-status-close";
+        if (status.Equals("Open", StringComparison.OrdinalIgnoreCase)) return "rm-status-open";
+        return "rm-status-neutral";
+    }
+
+    string SafeBreaks(string? text)
+    {
+        if (string.IsNullOrWhiteSpace(text)) return "-";
+        var encoded = System.Net.WebUtility.HtmlEncode(text);
+        return encoded.Replace("\r\n", "<br />").Replace("\n", "<br />");
+    }
+}
+
+@section Scripts {
+    <script>
+        (function () {
+            const toggleBtn = document.getElementById('toggleImages');
+            const lazyImages = Array.from(document.querySelectorAll('.rm-thumb-lazy'));
+            let loaded = false;
+
+            const loadImages = () => {
+                if (loaded) return;
+                lazyImages.forEach(img => {
+                    if (img.dataset.src) {
+                        img.src = img.dataset.src;
+                        img.removeAttribute('data-src');
+                    }
+                });
+                loaded = true;
+                toggleBtn?.classList.add('is-loaded');
+                if (toggleBtn) toggleBtn.innerHTML = '<i class="fas fa-check mr-1"></i> Foto Aktif';
+            };
+
+            toggleBtn?.addEventListener('click', loadImages);
+        })();
+    </script>
+}

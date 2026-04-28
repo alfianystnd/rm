@@ -1,0 +1,232 @@
+﻿@{
+    ViewData["Title"] = "Dashboard";
+}
+
+<div class="rm-hero mb-4">
+    <div class="d-sm-flex align-items-center justify-content-between">
+        <div>
+            <span class="rm-badge">Executive View</span>
+            <h1 class="h3 mb-1 mt-2 text-white">Dashboard RM</h1>
+            <p class="mb-0 text-white-50">Pantau performa laporan, approval, dan progres operasional dalam satu tampilan.</p>
+            <div class="rm-hero-metrics mt-4">
+                <div class="rm-hero-metric">
+                    <span class="rm-hero-metric-label">Service Level</span>
+                    <strong>96.4%</strong>
+                </div>
+                <div class="rm-hero-metric">
+                    <span class="rm-hero-metric-label">Approval Time</span>
+                    <strong>1.8 Hari</strong>
+                </div>
+                <div class="rm-hero-metric">
+                    <span class="rm-hero-metric-label">Compliance</span>
+                    <strong>High</strong>
+                </div>
+            </div>
+        </div>
+        <a href="#" class="d-none d-sm-inline-block btn btn-sm rm-btn-premium">
+            <i class="fas fa-download fa-sm mr-1"></i> Export Summary
+        </a>
+    </div>
+</div>
+
+<div class="row">
+    <div class="col-xl-3 col-md-6 mb-4">
+        <div class="card rm-stat-card shadow h-100 py-2">
+            <div class="card-body">
+                <div class="row no-gutters align-items-center">
+                    <div class="col mr-2">
+                        <div class="text-xs font-weight-bold text-uppercase mb-1 rm-stat-label">Total Laporan</div>
+                        <div class="h4 mb-0 font-weight-bold text-gray-900">128</div>
+                    </div>
+                    <div class="col-auto">
+                        <span class="rm-stat-icon-badge">
+                            <i class="fas fa-file-alt fa-lg rm-stat-icon"></i>
+                        </span>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-xl-3 col-md-6 mb-4">
+        <div class="card rm-stat-card shadow h-100 py-2">
+            <div class="card-body">
+                <div class="row no-gutters align-items-center">
+                    <div class="col mr-2">
+                        <div class="text-xs font-weight-bold text-uppercase mb-1 rm-stat-label">Disetujui</div>
+                        <div class="h4 mb-0 font-weight-bold text-gray-900">91</div>
+                    </div>
+                    <div class="col-auto">
+                        <span class="rm-stat-icon-badge">
+                            <i class="fas fa-check-circle fa-lg rm-stat-icon"></i>
+                        </span>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-xl-3 col-md-6 mb-4">
+        <div class="card rm-stat-card shadow h-100 py-2">
+            <div class="card-body">
+                <div class="row no-gutters align-items-center">
+                    <div class="col mr-2">
+                        <div class="text-xs font-weight-bold text-uppercase mb-1 rm-stat-label">Menunggu Review</div>
+                        <div class="h4 mb-0 font-weight-bold text-gray-900">25</div>
+                    </div>
+                    <div class="col-auto">
+                        <span class="rm-stat-icon-badge">
+                            <i class="fas fa-clock fa-lg rm-stat-icon"></i>
+                        </span>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-xl-3 col-md-6 mb-4">
+        <div class="card rm-stat-card shadow h-100 py-2">
+            <div class="card-body">
+                <div class="row no-gutters align-items-center">
+                    <div class="col mr-2">
+                        <div class="text-xs font-weight-bold text-uppercase mb-1 rm-stat-label">Revisi</div>
+                        <div class="h4 mb-0 font-weight-bold text-gray-900">12</div>
+                    </div>
+                    <div class="col-auto">
+                        <span class="rm-stat-icon-badge">
+                            <i class="fas fa-exclamation-circle fa-lg rm-stat-icon"></i>
+                        </span>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="row">
+    <div class="col-xl-8 mb-4">
+        <div class="card rm-panel rm-executive-panel shadow h-100">
+            <div class="card-header py-3 d-flex align-items-center justify-content-between">
+                <div class="d-flex align-items-center">
+                    <span class="rm-page-icon-wrap mr-2"><i class="fas fa-chart-line"></i></span>
+                    <h6 class="m-0 font-weight-bold">Ringkasan Eksekutif</h6>
+                </div>
+                <span class="rm-count-badge">April 2026</span>
+            </div>
+            <div class="card-body">
+                <div class="row">
+                    <div class="col-md-7">
+                        <div class="rm-insight-card">
+                            <div class="rm-insight-head">
+                                <span class="rm-insight-label">Top Insight</span>
+                                <span class="rm-insight-trend"><i class="fas fa-arrow-trend-up"></i> +12%</span>
+                            </div>
+                            <h4 class="rm-insight-title">Kinerja approval meningkat dibanding bulan lalu.</h4>
+                            <p class="rm-insight-desc mb-0">Tim review berhasil menurunkan backlog dokumen dan mempercepat finalisasi approval untuk laporan operasional dan keuangan.</p>
+                        </div>
+                    </div>
+                    <div class="col-md-5 mt-4 mt-md-0">
+                        <div class="rm-mini-scoreboard">
+                            <div class="rm-mini-score-item">
+                                <span>Backlog Aktif</span>
+                                <strong>17</strong>
+                            </div>
+                            <div class="rm-mini-score-item">
+                                <span>Need Attention</span>
+                                <strong>05</strong>
+                            </div>
+                            <div class="rm-mini-score-item">
+                                <span>Closed This Week</span>
+                                <strong>29</strong>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-xl-4 mb-4">
+        <div class="card rm-panel shadow h-100">
+            <div class="card-header py-3 d-flex align-items-center">
+                <span class="rm-page-icon-wrap mr-2"><i class="fas fa-building"></i></span>
+                <h6 class="m-0 font-weight-bold">System Overview</h6>
+            </div>
+            <div class="card-body">
+                <div class="rm-overview-item">
+                    <div>
+                        <span class="rm-overview-label">Platform Status</span>
+                        <strong class="rm-overview-value">Stable</strong>
+                    </div>
+                    <span class="rm-overview-dot rm-overview-ok"></span>
+                </div>
+                <div class="rm-overview-item">
+                    <div>
+                        <span class="rm-overview-label">Last Sync</span>
+                        <strong class="rm-overview-value">08:45 WIB</strong>
+                    </div>
+                    <i class="fas fa-rotate rm-overview-icon"></i>
+                </div>
+                <div class="rm-overview-item mb-0 pb-0 border-bottom-0">
+                    <div>
+                        <span class="rm-overview-label">Data Integrity</span>
+                        <strong class="rm-overview-value">98.9%</strong>
+                    </div>
+                    <i class="fas fa-shield-halved rm-overview-icon"></i>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-lg-8 mb-4">
+        <div class="card rm-panel shadow mb-4">
+            <div class="card-header py-3">
+                <h6 class="m-0 font-weight-bold">Aktivitas Terbaru</h6>
+            </div>
+            <div class="card-body">
+                <div class="rm-activity-item">
+                    <i class="fas fa-file-arrow-up rm-activity-icon"></i>
+                    <strong>Laporan Keuangan Q1</strong> diupload oleh Finance Team.
+                    <span class="text-muted d-block small">10 menit yang lalu</span>
+                </div>
+                <div class="rm-activity-item">
+                    <i class="fas fa-circle-check rm-activity-icon"></i>
+                    <strong>Laporan Operasional</strong> disetujui oleh Manager.
+                    <span class="text-muted d-block small">45 menit yang lalu</span>
+                </div>
+                <div class="rm-activity-item mb-0 pb-0 border-bottom-0">
+                    <i class="fas fa-pen-to-square rm-activity-icon"></i>
+                    <strong>Laporan Audit Internal</strong> meminta revisi.
+                    <span class="text-muted d-block small">2 jam yang lalu</span>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-lg-4 mb-4">
+        <div class="card rm-panel shadow mb-4">
+            <div class="card-header py-3">
+                <h6 class="m-0 font-weight-bold">Progress Bulan Ini</h6>
+            </div>
+            <div class="card-body">
+                <h4 class="small font-weight-bold">Validasi Dokumen <span class="float-right">68%</span></h4>
+                <div class="progress mb-4">
+                    <div class="progress-bar rm-progress-1" role="progressbar" style="width: 68%" aria-valuenow="68" aria-valuemin="0" aria-valuemax="100"></div>
+                </div>
+                <h4 class="small font-weight-bold">Approval <span class="float-right">82%</span></h4>
+                <div class="progress mb-4">
+                    <div class="progress-bar rm-progress-2" role="progressbar" style="width: 82%" aria-valuenow="82" aria-valuemin="0" aria-valuemax="100"></div>
+                </div>
+                <h4 class="small font-weight-bold">Finalisasi <span class="float-right">44%</span></h4>
+                <div class="progress">
+                    <div class="progress-bar rm-progress-3" role="progressbar" style="width: 44%" aria-valuenow="44" aria-valuemin="0" aria-valuemax="100"></div>
+                </div>
+
+                <div class="rm-dashboard-note mt-4">
+                    <i class="fas fa-circle-info mr-2"></i>
+                    Prioritas minggu ini adalah finalisasi laporan audit dan penyelesaian revisi dokumen produksi.
+                </div>
+            </div>
+        </div>
+    </div>
+</div>

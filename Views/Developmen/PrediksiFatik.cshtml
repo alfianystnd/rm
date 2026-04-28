@@ -1,0 +1,339 @@
+@model RM.Models.FatiguePredictionViewModel
+@using System.Text.Json
+@{
+    ViewData["Title"] = "Prediksi Fatik";
+    var avgFatigueScore = Model.Rows.Count == 0 ? 0 : Model.Rows.Average(x => x.FatigueScore);
+}
+
+<style>
+    .ft-shell { display: grid; gap: 14px; }
+    .ft-head {
+        background: radial-gradient(1200px 260px at 5% 10%, rgba(56,189,248,.25), transparent),
+                    linear-gradient(120deg, #0b1220 0%, #1e3a8a 45%, #0f766e 100%);
+        color: #eff6ff;
+        border-radius: 18px;
+        padding: 22px;
+        box-shadow: 0 18px 42px rgba(15, 23, 42, .34);
+    }
+    .ft-head h3 { margin: 0; font-weight: 800; letter-spacing: .02em; }
+    .ft-head p { margin: 4px 0 0; opacity: .92; }
+    .ft-filter, .ft-card {
+        background: #ffffff;
+        border: 1px solid #dbe7f5;
+        border-radius: 16px;
+        box-shadow: 0 10px 30px rgba(15, 23, 42, .06);
+    }
+    .ft-filter { padding: 14px; }
+    .ft-kpis {
+        display: grid;
+        grid-template-columns: repeat(4, minmax(0, 1fr));
+        gap: 10px;
+    }
+    .ft-kpi { border: 1px solid #dbe7f5; border-radius: 12px; padding: 10px 12px; background: #f8fbff; }
+    .ft-kpi .label { font-size: 11px; text-transform: uppercase; letter-spacing: .06em; color: #64748b; }
+    .ft-kpi .value { font-size: 24px; font-weight: 800; color: #0f172a; line-height: 1.2; }
+    .ft-kpi .sub { font-size: 12px; color: #64748b; }
+    .ft-kpi-danger { background: #fff1f2; border-color: #fecdd3; }
+    .ft-kpi-warning { background: #fffbeb; border-color: #fde68a; }
+    .ft-kpi-safe { background: #ecfdf5; border-color: #bbf7d0; }
+    .ft-kpi-primary { background: #eff6ff; border-color: #bfdbfe; }
+    .ft-grid { display: grid; grid-template-columns: 1.05fr 1fr; gap: 12px; }
+    .ft-card-head { padding: 12px 14px; border-bottom: 1px solid #e7eff9; }
+    .ft-card-head h5 { margin: 0; font-size: 15px; font-weight: 700; color: #0f172a; }
+    .ft-card-head p { margin: 2px 0 0; font-size: 12px; color: #64748b; }
+    .ft-card-body { padding: 12px; }
+    .ft-chart { height: 270px; }
+    .ft-table { max-height: 470px; overflow: auto; }
+    .ft-note {
+        border: 1px solid #dbe7f5;
+        border-radius: 12px;
+        padding: 10px 12px;
+        background: linear-gradient(135deg, #f8fbff, #f0f7ff);
+    }
+    .ft-note h6 { margin: 0 0 6px; font-weight: 800; color: #0f172a; font-size: 13px; text-transform: uppercase; letter-spacing: .04em; }
+    .ft-note p { margin: 0; font-size: 13px; color: #334155; }
+    .ft-badge {
+        display: inline-flex;
+        align-items: center;
+        border-radius: 999px;
+        padding: 3px 10px;
+        font-size: 12px;
+        font-weight: 700;
+    }
+    .ft-badge-high { background: #fee2e2; color: #991b1b; }
+    .ft-badge-med { background: #fef3c7; color: #92400e; }
+    .ft-badge-low { background: #dcfce7; color: #166534; }
+    .ft-watch-row { display:flex; justify-content:space-between; gap:10px; padding:8px 0; border-bottom:1px dashed #e5edf6; }
+    .ft-watch-row:last-child { border-bottom:0; }
+    .ft-watch-name { font-weight:700; color:#0f172a; }
+    .ft-watch-meta { font-size:12px; color:#64748b; }
+    .ft-metric-grid { display:grid; grid-template-columns: repeat(4, minmax(0,1fr)); gap:10px; }
+    .ft-metric {
+        border: 1px solid #dbe7f5;
+        border-radius: 10px;
+        background: #f8fbff;
+        padding: 10px 12px;
+    }
+    .ft-metric .k { font-size: 11px; text-transform: uppercase; color:#64748b; letter-spacing:.05em; }
+    .ft-metric .v { font-size: 22px; font-weight:800; color:#0f172a; line-height:1.2; }
+    @@media (max-width: 1200px) { .ft-kpis { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+    @@media (max-width: 992px) {
+        .ft-grid { grid-template-columns: 1fr; }
+        .ft-kpis { grid-template-columns: 1fr; }
+        .ft-metric-grid { grid-template-columns: repeat(2, minmax(0,1fr)); }
+    }
+</style>
+
+<div class="ft-shell">
+    <div class="ft-head">
+        <h3><i class="fas fa-brain mr-2"></i>Prediksi Jam Fatigue Operator</h3>
+        <p>Estimasi jam mulai ngantuk berdasarkan jam tidur hari ini, tidur kemarin, jam bangun, durasi terjaga, debt tidur, dan tipe shift.</p>
+        <div class="small mt-2">Tanggal analisis: <strong>@Model.Date.ToString("dd MMM yyyy")</strong> | Data operator: <strong>@Model.TotalOperator.ToString("N0")</strong></div>
+        <div class="small mt-1">Jendela data: <strong>@Model.WindowLabel</strong></div>
+    </div>
+
+    <div class="ft-grid">
+        <div class="ft-note">
+            <h6>Konsep Perhitungan</h6>
+            <p>@Model.FormulaText</p>
+        </div>
+        <div class="ft-note">
+            <h6>Status Akurasi</h6>
+            <p>@Model.AccuracyText</p>
+        </div>
+    </div>
+
+    <form method="get" asp-controller="Developmen" asp-action="PrediksiFatik" class="ft-filter">
+        <div class="form-row">
+            <div class="col-md-3 mb-2">
+                <label class="small text-uppercase font-weight-bold text-muted">Tanggal</label>
+                <input type="date" class="form-control" name="date" value="@Model.Date.ToString("yyyy-MM-dd")" />
+            </div>
+            <div class="col-md-3 mb-2">
+                <label class="small text-uppercase font-weight-bold text-muted">Shift</label>
+                <select class="form-control" name="shift">
+                    <option value="">Semua Shift</option>
+                    @foreach (var s in Model.ShiftOptions)
+                    {
+                        <option value="@s" selected="@(Model.SelectedShift == s)">@s</option>
+                    }
+                </select>
+            </div>
+            <div class="col-md-3 mb-2">
+                <label class="small text-uppercase font-weight-bold text-muted">Departemen</label>
+                <select class="form-control" name="depart">
+                    <option value="">Semua Departemen</option>
+                    @foreach (var d in Model.DepartOptions)
+                    {
+                        <option value="@d" selected="@(Model.SelectedDepart == d)">@d</option>
+                    }
+                </select>
+            </div>
+            <div class="col-md-3 d-flex align-items-end mb-2">
+                <button class="btn btn-primary btn-block" type="submit"><i class="fas fa-filter mr-1"></i>Terapkan</button>
+            </div>
+        </div>
+        @if (!string.IsNullOrWhiteSpace(Model.ErrorMessage))
+        {
+            <div class="alert alert-danger mb-0 mt-2 py-2"><strong>Data Real Gagal Dimuat.</strong> @Model.ErrorMessage</div>
+        }
+    </form>
+
+    <div class="ft-kpis">
+        <div class="ft-kpi"><div class="label">Total Operator Dianalisis</div><div class="value">@Model.TotalOperator.ToString("N0")</div><div class="sub">berdasarkan filter aktif</div></div>
+        <div class="ft-kpi ft-kpi-danger"><div class="label">Risiko Tinggi</div><div class="value">@Model.HighRiskCount.ToString("N0")</div><div class="sub">prediksi cepat mengantuk</div></div>
+        <div class="ft-kpi ft-kpi-primary"><div class="label">Rata-rata Fatigue Score</div><div class="value">@avgFatigueScore.ToString("N1")</div><div class="sub">semakin tinggi semakin prioritas</div></div>
+        <div class="ft-kpi ft-kpi-danger"><div class="label">Mengantuk <= 1 Jam</div><div class="value">@Model.DrowsyNext1Hour.ToString("N0")</div><div class="sub">harus dipantau sekarang</div></div>
+        <div class="ft-kpi ft-kpi-warning"><div class="label">Mengantuk <= 2 Jam</div><div class="value">@Model.DrowsyNext2Hours.ToString("N0")</div><div class="sub">prioritas patroli supervisor</div></div>
+        <div class="ft-kpi ft-kpi-safe"><div class="label">Mengantuk <= 4 Jam</div><div class="value">@Model.DrowsyNext4Hours.ToString("N0")</div><div class="sub">jadwal pengawasan berikutnya</div></div>
+        <div class="ft-kpi"><div class="label">Rata-rata Tidur Hari Ini</div><div class="value">@Model.AvgSleepToday.ToString("N2") jam</div><div class="sub">`total_period_sleep`</div></div>
+        <div class="ft-kpi"><div class="label">Rata-rata Tidur Kemarin</div><div class="value">@Model.AvgSleepYesterday.ToString("N2") jam</div><div class="sub">`sleep_last_day`</div></div>
+        <div class="ft-kpi"><div class="label">Rata-rata Sleep Debt</div><div class="value">@Model.AvgSleepDebt.ToString("N2") jam</div><div class="sub">`sleep_debt`</div></div>
+        <div class="ft-kpi"><div class="label">Rata-rata ETA Fatigue</div><div class="value">@Model.AvgHoursToDrowsy.ToString("N1") jam</div><div class="sub">estimasi waktu tersisa</div></div>
+        <div class="ft-kpi"><div class="label">Operator Paling Dekat</div><div class="value" style="font-size:18px;">@Model.NearestDrowsyLabel</div><div class="sub">@Model.NearestDrowsyOperator</div></div>
+    </div>
+
+    <div class="ft-grid">
+        <div class="ft-card">
+            <div class="ft-card-head">
+                <h5>Watchlist Operator Paling Cepat Mengantuk</h5>
+                <p>Urut berdasarkan jam menuju fatigue terdekat.</p>
+            </div>
+            <div class="ft-card-body">
+                @if (Model.NextWatchlist.Count == 0)
+                {
+                    <div class="text-muted">
+                        Tidak ada operator yang masuk filter saat ini. Coba ubah tanggal/shift/departemen,
+                        atau cek apakah data hari ini sudah sinkron.
+                    </div>
+                }
+                else
+                {
+                    @foreach (var row in Model.NextWatchlist)
+                    {
+                        var badgeClass = row.RiskLevel == "Tinggi" ? "ft-badge-high" : row.RiskLevel == "Sedang" ? "ft-badge-med" : "ft-badge-low";
+                        <div class="ft-watch-row">
+                            <div>
+                                <div class="ft-watch-name">@row.Name || @row.KategoriEffJamTidur</div>
+                                <div class="ft-watch-meta">@row.Depart | @row.Shift | ID: @row.IdUser</div>
+                            </div>
+                            <div class="text-right">
+                                <div><span class="ft-badge @badgeClass">@row.RiskLevel (@row.RiskScore)</span></div>
+                                <div class="small text-muted mt-1">Bangun: @row.WakeUpTime?.ToString("dd MMM HH:mm") (@row.WakeSource)</div>
+                                <div class="small text-muted mt-1">Mulai ngantuk: @row.PredictedDrowsyTime.ToString("dd MMM HH:mm")</div>
+                                <div class="small text-muted">ETA: T-@Math.Max(0, row.HoursToDrowsy).ToString("N1") jam</div>
+                            </div>
+                        </div>
+                    }
+                }
+            </div>
+        </div>
+        <div class="ft-card">
+            <div class="ft-card-head">
+                <h5>Distribusi Risiko Fatigue</h5>
+                <p>Sebaran operator per level risiko</p>
+            </div>
+            <div class="ft-card-body"><div class="ft-chart"><canvas id="ftRiskChart"></canvas></div></div>
+        </div>
+    </div>
+
+    <div class="ft-card">
+        <div class="ft-card-head">
+            <h5>Validasi Akurasi Harian (Input Supervisi)</h5>
+            <p>Isi kejadian fatigue aktual untuk hitung metrik akurasi model hari ini.</p>
+        </div>
+        <div class="ft-card-body">
+            <div class="ft-metric-grid mb-3">
+                <div class="ft-metric"><div class="k">Sampel Validasi</div><div class="v" id="acc-sample">0</div></div>
+                <div class="ft-metric"><div class="k">MAE (Jam)</div><div class="v" id="acc-mae">-</div></div>
+                <div class="ft-metric"><div class="k">Precision</div><div class="v" id="acc-precision">-</div></div>
+                <div class="ft-metric"><div class="k">Recall</div><div class="v" id="acc-recall">-</div></div>
+            </div>
+            <div class="d-flex align-items-center" style="gap:10px;">
+                <button type="button" id="btnCalcAccuracy" class="btn btn-outline-primary">
+                    <i class="fas fa-calculator mr-1"></i>Hitung Akurasi Hari Ini
+                </button>
+                <span class="small text-muted">Prediksi positif: `Risk Tinggi` atau `T sisa <= 2 jam`.</span>
+            </div>
+        </div>
+    </div>
+
+    <div class="ft-card">
+        <div class="ft-card-head">
+            <h5>Tabel Prediksi Operator</h5>
+            <p>Kolom utama untuk tindakan pengawasan lapangan.</p>
+        </div>
+        <div class="ft-card-body ft-table">
+            <table class="table table-sm table-hover mb-0">
+                <thead class="thead-light">
+                <tr>
+                    <th>Nama</th>
+                    <th>Depart</th>
+                    <th>Shift</th>
+                    <th>Tidur Hari Ini</th>
+                    <th>Tidur Kemarin</th>
+                    <th>Jam Bangun</th>
+                    <th>Durasi Terjaga</th>
+                    <th>Debt</th>
+                    <th>Fatigue Score</th>
+                    <th>Jam Ngantuk Prediksi</th>
+                    <th>T sisa</th>
+                    <th>Risk</th>
+                    <th>Fatigue Aktual</th>
+                    <th>Jam Fatigue Aktual</th>
+                    <th>Note Upload</th>
+                </tr>
+                </thead>
+                <tbody>
+                @foreach (var row in Model.Rows.OrderBy(x => x.HoursToDrowsy))
+                {
+                    var badgeClass = row.RiskLevel == "Tinggi" ? "ft-badge-high" : row.RiskLevel == "Sedang" ? "ft-badge-med" : "ft-badge-low";
+                    <tr class="ft-row-acc" data-pred="@row.PredictedDrowsyTime.ToString("yyyy-MM-ddTHH:mm:ss")" data-hourstodrowsy="@row.HoursToDrowsy.ToString(System.Globalization.CultureInfo.InvariantCulture)" data-risk="@row.RiskLevel">
+                        <td><strong>@row.Name || @row.KategoriEffJamTidur</strong><div class="small text-muted">@row.IdUser</div></td>
+                        <td>@row.Depart</td>
+                        <td>@row.Shift</td>
+                        <td>@row.SleepTodayHours.ToString("N2")</td>
+                        <td>@row.SleepYesterdayHours.ToString("N2")</td>
+                        <td><div>@(row.WakeUpTime?.ToString("dd MMM yyyy HH:mm") ?? "-")</div><div class="small text-muted">@row.WakeSource</div></td>
+                        <td>@row.WakeHours.ToString("N1") jam</td>
+                        <td>@row.SleepDebtHours.ToString("N2")</td>
+                        <td><strong>@row.FatigueScore</strong></td>
+                        <td><div>Mulai: @row.PredictedDrowsyTime.ToString("dd MMM yyyy HH:mm")</div><div class="small text-muted">ETA T-@Math.Max(0, row.HoursToDrowsy).ToString("N1") jam</div></td>
+                        <td>@(row.HoursToDrowsy >= 0 ? $"T-{row.HoursToDrowsy:N1} jam" : "Terlewati")</td>
+                        <td><span class="ft-badge @badgeClass">@row.RiskLevel (@row.RiskScore)</span></td>
+                        <td><input type="checkbox" class="ft-actual-fatigue" /></td>
+                        <td><input type="datetime-local" class="form-control form-control-sm ft-actual-time" /></td>
+                        <td>@row.NoteUpload</td>
+                    </tr>
+                }
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <script src="~/lib/chart.js/chart.umd.min.js"></script>
+    <script>
+        (() => {
+            const riskData = @Html.Raw(JsonSerializer.Serialize(new[] { Model.HighRiskCount, Model.MediumRiskCount, Model.LowRiskCount }));
+            new Chart(document.getElementById('ftRiskChart'), {
+                type: 'doughnut',
+                data: {
+                    labels: ['Tinggi', 'Sedang', 'Rendah'],
+                    datasets: [{
+                        data: riskData,
+                        backgroundColor: ['#ef4444', '#f59e0b', '#22c55e'],
+                        borderWidth: 0
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: { legend: { position: 'bottom' } },
+                    cutout: '62%'
+                }
+            });
+
+            const btnCalc = document.getElementById('btnCalcAccuracy');
+            btnCalc?.addEventListener('click', () => {
+                const rows = document.querySelectorAll('.ft-row-acc');
+                let sample = 0;
+                let maeAbsHoursSum = 0;
+                let tp = 0, fp = 0, fn = 0;
+
+                rows.forEach((row) => {
+                    const predTimeStr = row.getAttribute('data-pred');
+                    const risk = (row.getAttribute('data-risk') || '').toLowerCase();
+                    const hLeft = Number(row.getAttribute('data-hourstodrowsy') || '999');
+                    const actualFatigue = row.querySelector('.ft-actual-fatigue')?.checked === true;
+                    const actualTimeRaw = row.querySelector('.ft-actual-time')?.value || '';
+
+                    const predPositive = risk === 'tinggi' || (hLeft >= 0 && hLeft <= 2);
+                    if (predPositive && actualFatigue) tp += 1;
+                    if (predPositive && !actualFatigue) fp += 1;
+                    if (!predPositive && actualFatigue) fn += 1;
+
+                    if (actualFatigue && actualTimeRaw) {
+                        const predDate = new Date(predTimeStr);
+                        const actualDate = new Date(actualTimeRaw);
+                        if (!Number.isNaN(predDate.getTime()) && !Number.isNaN(actualDate.getTime())) {
+                            const diffHour = Math.abs((predDate.getTime() - actualDate.getTime()) / 3600000);
+                            maeAbsHoursSum += diffHour;
+                            sample += 1;
+                        }
+                    }
+                });
+
+                const mae = sample > 0 ? maeAbsHoursSum / sample : null;
+                const precision = (tp + fp) > 0 ? tp / (tp + fp) : null;
+                const recall = (tp + fn) > 0 ? tp / (tp + fn) : null;
+
+                document.getElementById('acc-sample').textContent = String(sample);
+                document.getElementById('acc-mae').textContent = mae === null ? '-' : `${mae.toFixed(2)} jam`;
+                document.getElementById('acc-precision').textContent = precision === null ? '-' : `${(precision * 100).toFixed(1)}%`;
+                document.getElementById('acc-recall').textContent = recall === null ? '-' : `${(recall * 100).toFixed(1)}%`;
+            });
+        })();
+    </script>
+}
